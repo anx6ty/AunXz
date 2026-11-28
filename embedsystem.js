@@ -8,6 +8,8 @@ const {
 } = require('discord.js');
 const dbm = require('./database');
 const ui = require('./ui');
+const em = k => ui.emoji(k);
+const compEm = k => (typeof ui.componentEmoji === 'function' ? ui.componentEmoji(k) : ui.emoji(k));
 
 const LIMITS = { title: 256, description: 4096, fieldName: 256, fieldValue: 1024, fields: 25, footer: 2048, author: 256, total: 6000, buttons: 10, buttonLabel: 80, buttonUrl: 512, name: 64, perGuild: 250 };
 const SESSION_TTL = 20 * 60 * 1000;
@@ -264,8 +266,8 @@ function openSession(data, ttl = SESSION_TTL) {
 function editorPayload(sid, s) {
     const d = s.draft;
     const problems = validateDraft(d).filter(x => !(x.startsWith('The embed is empty') && !hasContent(d)) || true);
-    const head = `${ui.emoji('settings')} **AunXz Embed Editor** · ${s.mode === 'edit' ? 'editing' : 'creating'} **${s.name}** · ${embedLength(d)}/${LIMITS.total} chars` +
-        (problems.length ? `\n⚠️ ${problems.slice(0, 3).join(' · ')}${problems.length > 3 ? ` (+${problems.length - 3} more)` : ''}` : '\n✅ Ready to save — press **Preview** to see the final result.');
+    const head = `${em('AUNXZ_SETTINGS')} **AunXz Embed Editor** · ${s.mode === 'edit' ? 'editing' : 'creating'} **${s.name}** · ${embedLength(d)}/${LIMITS.total} chars` +
+        (problems.length ? `\n${em('AUNXZ_WARNING')} ${problems.slice(0, 3).join(' · ')}${problems.length > 3 ? ` (+${problems.length - 3} more)` : ''}` : `\n${em('AUNXZ_SUCCESS')} Ready to save — press **Preview** to see the final result.`);
     const b = (action, label, style, emoji, disabled = false) => {
         const x = new ButtonBuilder().setCustomId(`emb:${sid}:${action}`).setLabel(label).setStyle(style);
         if (emoji) x.setEmoji(emoji);
@@ -273,8 +275,8 @@ function editorPayload(sid, s) {
     };
     const S = ButtonStyle;
     const rows = [
-        new ActionRowBuilder().addComponents(b('text', 'Text', S.Primary, '📝'), b('style', 'Style', S.Primary, '🎨'), b('author', 'Author', S.Secondary, '👤'), b('footer', 'Footer', S.Secondary, '🔻'), b('images', 'Images', S.Secondary, '🖼️')),
-        new ActionRowBuilder().addComponents(b('field', 'Field', S.Secondary, '➕', d.fields.length >= LIMITS.fields), b('button', 'Button', S.Secondary, '🔘', d.buttons.length >= LIMITS.buttons), b('ts', d.timestamp ? 'Time: On' : 'Time: Off', d.timestamp ? S.Success : S.Secondary, '🕒'), b('preview', 'Preview', S.Primary, '👁️'))
+        new ActionRowBuilder().addComponents(b('text', 'Text', S.Primary, compEm('AUNXZ_MEMO')), b('style', 'Style', S.Primary, compEm('AUNXZ_PALETTE')), b('author', 'Author', S.Secondary, compEm('AUNXZ_USER')), b('footer', 'Footer', S.Secondary, compEm('AUNXZ_TRIANGLE_DOWN')), b('images', 'Images', S.Secondary, compEm('AUNXZ_IMAGE'))),
+        new ActionRowBuilder().addComponents(b('field', 'Field', S.Secondary, compEm('AUNXZ_ADD'), d.fields.length >= LIMITS.fields), b('button', 'Button', S.Secondary, compEm('AUNXZ_RADIO'), d.buttons.length >= LIMITS.buttons), b('ts', d.timestamp ? 'Time: On' : 'Time: Off', d.timestamp ? S.Success : S.Secondary, compEm('AUNXZ_CLOCK')), b('preview', 'Preview', S.Primary, compEm('AUNXZ_VISIBLE')))
     ];
     if (d.fields.length)
         rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`emb:${sid}:rmf`).setPlaceholder(`Remove a field (${d.fields.length})…`)
@@ -282,9 +284,9 @@ function editorPayload(sid, s) {
     if (d.buttons.length)
         rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`emb:${sid}:rmb`).setPlaceholder(`Remove a button (${d.buttons.length})…`)
             .addOptions(d.buttons.slice(0, 10).map((x, i) => ({ label: `${i + 1}. ${x.label}${x.targetName ? ` → ${x.targetName}` : ''}`.slice(0, 100), value: String(i) })))));
-    const last = [b('save', 'Save', S.Success, '💾'), b('cancel', 'Cancel', S.Secondary, '✖️')];
+    const last = [b('save', 'Save', S.Success, compEm('AUNXZ_SAVE')), b('cancel', 'Cancel', S.Secondary, compEm('AUNXZ_CANCEL'))];
     if (s.mode === 'edit')
-        last.push(b('del', 'Delete', S.Danger, '🗑️'));
+        last.push(b('del', 'Delete', S.Danger, compEm('AUNXZ_DELETE')));
     rows.push(new ActionRowBuilder().addComponents(last));
     return { content: head, embeds: [buildEmbed(d, { placeholder: true })], components: rows };
 }
@@ -603,7 +605,7 @@ async function handleEditor(i, sid, s, action) {
         case 'preview': {
             const problems = validateDraft(d);
             await i.reply({
-                content: problems.length ? `⚠️ Not ready to save:\n• ${problems.slice(0, 6).join('\n• ')}` : '👁️ Preview — exactly what will be sent:',
+                content: problems.length ? `${em('AUNXZ_WARNING')} Not ready to save:\n• ${problems.slice(0, 6).join('\n• ')}` : `${em('AUNXZ_VISIBLE')} Preview — exactly what will be sent:`,
                 embeds: [buildEmbed(d, { placeholder: true })], components: problems.some(p => p.startsWith('Button')) ? [] : buildLinkRows(d), ephemeral: true
             });
             return true;
@@ -657,7 +659,7 @@ async function saveSession(i, sid, s) {
         return true;
     }
     sessions.delete(sid);
-    await i.update({ content: `✅ **${s.name}** ${s.mode === 'create' ? 'saved' : 'updated'}. Send it with \`/embed send name:${s.name}\`.`, embeds: [buildEmbed(s.draft)], components: [] });
+    await i.update({ content: `${em('AUNXZ_SUCCESS')} **${s.name}** ${s.mode === 'create' ? 'saved' : 'updated'}. Send it with \`/embed send name:${s.name}\`.`, embeds: [buildEmbed(s.draft)], components: [] });
     return true;
 }
 

@@ -369,7 +369,7 @@ function questionsPayload(guild, userId) {
     const cfg = cfgOf(guild.id);
     const qs = cfg.questions || [];
     const sel = qState.get(sk(guild.id, userId));
-    const lines = qs.map((q, i) => `${i === sel ? '▶️' : '▫️'} **${i + 1}.** ${h.clip(q, 110)}`);
+    const lines = qs.map((q, i) => `${i === sel ? ui.emoji('AUNXZ_NEXT') : ui.emoji('AUNXZ_BULLET_SQUARE')} **${i + 1}.** ${h.clip(q, 110)}`);
     const embed = ui.base(`${h.THEME.emoji.list} Application questions`).setDescription(lines.join('\n') || 'No questions yet — press **Add**.').addFields({ name: 'Selected', value: sel !== undefined && qs[sel] ? h.clip(qs[sel], 500) : 'None — pick one in the menu', inline: false }, { name: 'Limit', value: `${qs.length}/${MAX_QUESTIONS}`, inline: true });
     const rows = [];
     if (qs.length)
@@ -1311,11 +1311,11 @@ const ui = require('../ui');
 const sessions = new Map();
 const TTL = 15 * 60 * 1000;
 const THEMES = [
-    { label: 'Gaming', value: 'Gaming', emoji: '🎮', desc: 'gaming community, LFG, game news and voice rooms' },
-    { label: 'Marketplace', value: 'Marketplace', emoji: '🛒', desc: 'buying, selling, listings, trade rules and support' },
-    { label: 'Community', value: 'Community', emoji: '🌐', desc: 'welcoming community, introductions, discussion and events' },
-    { label: 'Bots Server', value: 'Bots Server', emoji: '🤖', desc: 'bot support, commands, updates, bug reports and documentation' },
-    { label: 'Other', value: 'Other', emoji: '✨', desc: '' }
+    { label: 'Gaming', value: 'Gaming', emojiKey: 'AUNXZ_GAME', desc: 'gaming community, LFG, game news and voice rooms' },
+    { label: 'Marketplace', value: 'Marketplace', emojiKey: 'AUNXZ_CART', desc: 'buying, selling, listings, trade rules and support' },
+    { label: 'Community', value: 'Community', emojiKey: 'AUNXZ_GLOBE', desc: 'welcoming community, introductions, discussion and events' },
+    { label: 'Bots Server', value: 'Bots Server', emojiKey: 'AUNXZ_ROBOT', desc: 'bot support, commands, updates, bug reports and documentation' },
+    { label: 'Other', value: 'Other', emojiKey: 'AUNXZ_SPARKLES', desc: '' }
 ];
 const EMOJI_MODES = [
     { label: 'Same emoji per category', value: 'category', description: 'Use a consistent emoji for each category group.' },
@@ -1338,7 +1338,7 @@ const command = {
             return interaction.reply({ embeds: [ui.errorEmbed('Server Only', 'Run /templategen inside a server.')], ephemeral: true });
         const id = key(interaction);
         sessions.set(id, { userId: interaction.user.id, guildId: interaction.guildId, step: 'theme', createdAt: Date.now(), theme: null, emojiMode: null, naming: null, prompt: '', result: null });
-        return interaction.reply({ embeds: [ui.base('✨ AunXz Template Studio').setDescription('**Step 1 of 3 — Choose a server theme.**\nI will generate a preview first. Nothing in your server changes until you confirm the final apply step.')], components: [themeRow(id)], ephemeral: true });
+        return interaction.reply({ embeds: [ui.base(`${ui.emoji('AUNXZ_SPARKLES')} AunXz Template Studio`).setDescription('**Step 1 of 3 — Choose a server theme.**\nI will generate a preview first. Nothing in your server changes until you confirm the final apply step.')], components: [themeRow(id)], ephemeral: true });
     }
 };
 function key(i) { return `${i.guildId || 'dm'}:${i.user.id}`; }
@@ -1350,7 +1350,7 @@ function getSession(i, parts) {
     return s;
 }
 function themeRow(id) {
-    return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`tg:theme:${id.split(':').join(':')}`).setPlaceholder('Choose a theme').addOptions(THEMES.map(t => ({ label: t.label, value: t.value, emoji: t.emoji }))));
+    return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`tg:theme:${id.split(':').join(':')}`).setPlaceholder('Choose a theme').addOptions(THEMES.map(t => ({ label: t.label, value: t.value, emoji: ui.componentEmoji(t.emojiKey) }))));
 }
 function emojiRow(id) {
     return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`tg:emoji:${id}`).setPlaceholder('Choose emoji assignment').addOptions(EMOJI_MODES.map(x => ({ label: x.label, value: x.value, description: x.description }))));
@@ -1410,7 +1410,7 @@ function previewEmbed(s) {
             groups.push({ name: c.n, channels: [] });
     }
     const layout = groups.slice(0, 12).map(g => `**${g.name}**${g.channels.length ? '\n' + g.channels.slice(0, 7).map(n => `┊ #${n}`).join('\n') : ''}`).join('\n');
-    return ui.base('✨ Template Preview').setDescription(`**${snap.name}**\n${s.prompt.slice(0, 350)}\n\n` +
+    return ui.base(`${ui.emoji('AUNXZ_SPARKLES')} Template Preview`).setDescription(`**${snap.name}**\n${s.prompt.slice(0, 350)}\n\n` +
         `**Layout**\n${layout.slice(0, 1800) || 'No channels'}\n\n` +
         `**Roles**\n${roles}\n\n` +
         `**Summary:** ${rolesCount(snap)} roles · ${cats.length} categories · ${channels} channels\n` +
@@ -1465,12 +1465,12 @@ async function handleInteraction(i) {
             return i.showModal(promptModal(`${s.guildId}:${s.userId}`));
         }
         s.step = 'emoji';
-        return i.update({ embeds: [ui.base('✨ AunXz Template Studio').setDescription('**Step 2 of 3 — Emoji assignment.**')], components: [emojiRow(`${s.guildId}:${s.userId}`)] });
+        return i.update({ embeds: [ui.base(`${ui.emoji('AUNXZ_SPARKLES')} AunXz Template Studio`).setDescription('**Step 2 of 3 — Emoji assignment.**')], components: [emojiRow(`${s.guildId}:${s.userId}`)] });
     }
     if (action === 'emoji' && i.isStringSelectMenu()) {
         s.emojiMode = i.values[0];
         s.step = 'naming';
-        return i.update({ embeds: [ui.base('✨ AunXz Template Studio').setDescription('**Step 3 of 3 — Channel naming style.**')], components: [namingRow(`${s.guildId}:${s.userId}`)] });
+        return i.update({ embeds: [ui.base(`${ui.emoji('AUNXZ_SPARKLES')} AunXz Template Studio`).setDescription('**Step 3 of 3 — Channel naming style.**')], components: [namingRow(`${s.guildId}:${s.userId}`)] });
     }
     if (action === 'naming' && i.isStringSelectMenu()) {
         s.naming = i.values[0];
@@ -1508,7 +1508,7 @@ async function handleInteraction(i) {
         if (!i.memberPermissions?.has(PermissionFlagsBits.Administrator))
             return i.reply({ embeds: [ui.errorEmbed('Administrator Required', 'Only a server Administrator can apply a generated template.')], ephemeral: true });
         s.step = 'confirm';
-        return i.update({ embeds: [ui.warnEmbed('⚠️ Confirm Server Rebuild', 'Applying this template will rebuild the server using AunXz’s existing template loader. Existing channels, roles and configured template data may be changed or removed.\n\n**No changes have been made yet.** Press **Confirm & Apply** only if you want to proceed.')], components: [buttons(`${s.guildId}:${s.userId}`, true)] });
+        return i.update({ embeds: [ui.warnEmbed(`${ui.emoji('AUNXZ_WARNING')} Confirm Server Rebuild`, 'Applying this template will rebuild the server using AunXz’s existing template loader. Existing channels, roles and configured template data may be changed or removed.\n\n**No changes have been made yet.** Press **Confirm & Apply** only if you want to proceed.')], components: [buttons(`${s.guildId}:${s.userId}`, true)] });
     }
     if (action === 'apply') {
         if (s.step !== 'confirm')
@@ -1517,7 +1517,7 @@ async function handleInteraction(i) {
             return i.reply({ embeds: [ui.errorEmbed('Administrator Required', 'Only a server Administrator can apply a generated template.')], ephemeral: true });
         await i.deferUpdate();
         try {
-            await i.editReply({ embeds: [ui.base('⏳ Applying Template').setDescription('Preflight passed. Starting the existing AunXz template loader…')], components: [] });
+            await i.editReply({ embeds: [ui.base(`${ui.emoji('AUNXZ_LOADING')} Applying Template`).setDescription('Preflight passed. Starting the existing AunXz template loader…')], components: [] });
             const result = await templateLoader.runLoad(i.guild, s.result.snapshot, i.user);
             sessions.delete(`${s.guildId}:${s.userId}`);
             const summary = typeof result === 'string' ? result : 'The template loader finished. Check its progress/completion message for the detailed result.';
@@ -3196,36 +3196,7 @@ commands.push({
             level = 0;
         }
         db.setLevel(interaction.guildId, user.id, xp, level, rec.lastMessage);
-        await interaction.reply({ embeds: [ui.okEmbed('📈 XP Updated', `${user} — **Level:** ${level} **XP:** ${xp}`)] });
-    }
-});
-commands.push({
-    ownerOnly: true,
-    data: new SlashCommandBuilder().setName('bl').setDescription('[Owner] Block command use in servers owned by a user.')
-        .addSubcommand(s => s.setName('add').setDescription('Blacklist all servers owned by a user.')
-        .addStringOption(o => o.setName('user_id').setDescription('Discord user ID of the server owner').setRequired(true).setMinLength(15).setMaxLength(25)))
-        .addSubcommand(s => s.setName('remove').setDescription('Remove a user from the global server blacklist.')
-        .addStringOption(o => o.setName('user_id').setDescription('Discord user ID').setRequired(true).setMinLength(15).setMaxLength(25)))
-        .addSubcommand(s => s.setName('list').setDescription('List globally blacklisted server owners.')),
-    async execute(interaction) {
-        if (!isOwner(interaction.user?.id))
-            return interaction.reply({ embeds: [ui.errorEmbed('⛔ Owner Only', 'This command is restricted to IDs listed in `OWNER_IDS`.')], ephemeral: true });
-        const sub = interaction.options.getSubcommand();
-        if (sub === 'list') {
-            const ids = db.getGlobalBlacklist();
-            const lines = ids.map((id, index) => `**${index + 1}.** <@${id}> — \`${id}\``);
-            return interaction.reply({ embeds: [ui.infoEmbed('🛡️ Global Server Blacklist', lines.join('\n').slice(0, 3900) || 'The global blacklist is empty.')], ephemeral: true });
-        }
-        const userId = String(interaction.options.getString('user_id', true)).trim();
-        if (!/^\d{15,25}$/.test(userId))
-            return interaction.reply({ embeds: [ui.errorEmbed('Invalid User ID', 'Enter a valid Discord user ID containing 15–25 digits.')], ephemeral: true });
-        if (sub === 'add') {
-            const ids = db.addGlobalBlacklist(userId);
-            const ownedGuilds = interaction.client.guilds.cache.filter(g => g.ownerId === userId).map(g => g.name);
-            return interaction.reply({ embeds: [ui.okEmbed('🚫 Owner Blacklisted', `AunXz will silently ignore commands in servers owned by <@${userId}>.\n**Currently joined matching servers:** ${ownedGuilds.length}${ownedGuilds.length ? `\n${ownedGuilds.slice(0, 8).map(name => `• ${name}`).join('\n')}` : ''}\n**Total blacklisted owners:** ${ids.length}`)], ephemeral: true });
-        }
-        const ids = db.removeGlobalBlacklist(userId);
-        return interaction.reply({ embeds: [ui.okEmbed('✅ Owner Removed From Blacklist', `Commands are no longer blocked based on server ownership for <@${userId}>.\n**Total blacklisted owners:** ${ids.length}`)], ephemeral: true });
+        await interaction.reply({ embeds: [ui.okEmbed(`${ui.emoji('AUNXZ_LEVEL')} XP Updated`, `${user} — **Level:** ${level} **XP:** ${xp}`)] });
     }
 });
 commands.push({
@@ -3237,85 +3208,13 @@ commands.push({
             return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
         const state = interaction.options.getString('state') === 'on';
         db.saveConfig(interaction.guildId, { maintenance: state });
-        await interaction.reply({ embeds: [ui.okEmbed('🛠️ Maintenance Mode', `Maintenance mode is now **${state ? 'ON' : 'OFF'}**.`)] });
+        await interaction.reply({ embeds: [ui.okEmbed(`${ui.emoji('AUNXZ_TOOLS')} Maintenance Mode`, `Maintenance mode is now **${state ? 'ON' : 'OFF'}**.`)] });
     }
 });
 commands.push({
     ownerOnly: true,
-    data: new SlashCommandBuilder().setName('blacklist').setDescription('[Owner] Block a user from using the bot.')
-        .addSubcommand(s => s.setName('add').setDescription('block a user').addUserOption(o => o.setName('user').setDescription('user').setRequired(true)))
-        .addSubcommand(s => s.setName('remove').setDescription('unblock a user').addUserOption(o => o.setName('user').setDescription('user').setRequired(true))),
-    async execute(interaction) {
-        if (!isOwner(interaction.user.id))
-            return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
-        const sub = interaction.options.getSubcommand();
-        const user = interaction.options.getUser('user');
-        const cfg = db.getConfig(interaction.guildId);
-        const list = sub === 'add' ? [...new Set([...cfg.blacklist, user.id])] : cfg.blacklist.filter(id => id !== user.id);
-        db.saveConfig(interaction.guildId, { blacklist: list });
-        await interaction.reply({ embeds: [ui.okEmbed('✅ Blacklist Updated', `${user} ${sub === 'add' ? 'blocked' : 'unblocked'}.`)] });
-    }
-});
-commands.push({
-    ownerOnly: true,
-    data: new SlashCommandBuilder().setName('emoji').setDescription('[Owner] View or change every emoji the bot uses.')
-        .addSubcommand(s => s.setName('list').setDescription('Show every emoji currently used by the bot.'))
-        .addSubcommand(s => s.setName('set').setDescription('Change one emoji everywhere it is used.')
-        .addStringOption(o => o.setName('name').setDescription('Name from /emoji list').setRequired(true))
-        .addStringOption(o => o.setName('value').setDescription('Unicode emoji or custom emoji such as <:name:id>.').setRequired(true)))
-        .addSubcommand(s => s.setName('reset').setDescription('Restore one emoji to its default.')
-        .addStringOption(o => o.setName('name').setDescription('Name from /emoji list').setRequired(true)))
-        .addSubcommand(s => s.setName('save').setDescription('Save a snapshot of every bot emoji and return a random restore code.'))
-        .addSubcommand(s => s.setName('load').setDescription('Load an emoji snapshot using its random code.')
-        .addStringOption(o => o.setName('code').setDescription('Snapshot code from /emoji save').setRequired(true))),
-    async execute(interaction) {
-        if (!isOwner(interaction.user.id))
-            return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
-        const sub = interaction.options.getSubcommand();
-        if (sub === 'list') {
-            return interaction.reply({ embeds: [ui.emojisListEmbed(db.getAllEmojiOverrides(), 1)], components: ui.emojisListRows(1), ephemeral: true });
-        }
-        if (sub === 'save') {
-            const values = {};
-            for (const key of ui.EMOJI_KEYS)
-                values[key] = ui.emoji(key);
-            const code = db.saveEmojiSnapshot(values);
-            return interaction.reply({ embeds: [ui.okEmbed('💾 Emoji Snapshot Saved', `Snapshot saved.
-
-**Code:** \`${code}\`\n
-Use **/emoji load** with this code to restore these emojis later.`)], ephemeral: true });
-        }
-        if (sub === 'load') {
-            const code = interaction.options.getString('code').trim();
-            const snapshot = db.getEmojiSnapshot(code);
-            if (!snapshot)
-                return interaction.reply({ embeds: [ui.errorEmbed('Snapshot Not Found', `No emoji snapshot exists for \`${code}\`.`)], ephemeral: true });
-            for (const key of ui.EMOJI_KEYS) {
-                const value = snapshot[key];
-                if (value)
-                    db.setEmojiOverride(key, value);
-            }
-            return interaction.reply({ embeds: [ui.okEmbed('📥 Emoji Snapshot Loaded', `Restored **${Object.keys(snapshot).length}** emoji values from snapshot \`${code}\`.`)] });
-        }
-        const name = interaction.options.getString('name').trim().toLowerCase();
-        if (!ui.EMOJI_KEYS.includes(name)) {
-            return interaction.reply({ embeds: [ui.errorEmbed('Unknown Emoji', `**${name}** is not a valid emoji name. Use **/emoji list** first.`)], ephemeral: true });
-        }
-        if (sub === 'set') {
-            const value = interaction.options.getString('value').trim();
-            if (!value)
-                return interaction.reply({ embeds: [ui.errorEmbed('Invalid Emoji', 'The emoji value cannot be empty.')], ephemeral: true });
-            db.setEmojiOverride(name, value);
-            return interaction.reply({ embeds: [ui.okEmbed(`${ui.emoji('success')} Emoji Updated`, `**${name}** is now ${value}. All matching button icons and embed text use it immediately.`)] });
-        }
-        db.resetEmojiOverride(name);
-        return interaction.reply({ embeds: [ui.okEmbed(`${ui.emoji('success')} Emoji Reset`, `**${name}** is back to its default: ${ui.DEFAULT_EMOJIS[name]}`)] });
-    }
-});
-commands.push({
-    ownerOnly: true,
-    data: new SlashCommandBuilder().setName('em').setDescription('[Owner] Browse and edit AunXz embed text and emojis.')
-        .addSubcommand(s => s.setName('list').setDescription('List registered embed texts and discovered emojis.'))
+    data: new SlashCommandBuilder().setName('em').setDescription('[Owner] Browse and edit registered AunXz embed text.')
+        .addSubcommand(s => s.setName('list').setDescription('List registered embed texts.'))
         .addSubcommand(s => s.setName('edit').setDescription('Edit one registered embed text.')
         .addStringOption(o => o.setName('name').setDescription('Name shown by /em list').setRequired(true).setAutocomplete(true))),
     async execute(interaction) {
@@ -3332,39 +3231,6 @@ commands.push({
         const modal = new ModalBuilder().setCustomId(`em_edit_modal:${row.name}`).setTitle(`Edit ${row.name}`.slice(0, 45));
         modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('title').setLabel('Title').setStyle(TextInputStyle.Short).setRequired(true).setValue(String(row.title || row.sourceTitle).slice(0, 256))), new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('description').setLabel('Description').setStyle(TextInputStyle.Paragraph).setRequired(false).setValue(String(row.description || '').slice(0, 4000))), new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('footer').setLabel('Footer').setStyle(TextInputStyle.Short).setRequired(false).setValue(String(row.footer || '').slice(0, 200))));
         return interaction.showModal(modal);
-    }
-});
-commands.push({
-    ownerOnly: true,
-    data: new SlashCommandBuilder().setName('ms').setDescription('[Owner] Manage AunXz server memberships.')
-        .addSubcommand(s => s.setName('add').setDescription('Add or extend a server membership.')
-        .addStringOption(o => o.setName('server_id').setDescription('Discord server ID').setRequired(true))
-        .addIntegerOption(o => o.setName('days').setDescription('Membership length in days').setMinValue(1).setMaxValue(3650))
-        .addStringOption(o => o.setName('plan').setDescription('Plan label, for example 30 Days'))
-        .addStringOption(o => o.setName('note').setDescription('Optional internal note')))
-        .addSubcommand(s => s.setName('remove').setDescription('Remove a server membership.')
-        .addStringOption(o => o.setName('server_id').setDescription('Discord server ID').setRequired(true)))
-        .addSubcommand(s => s.setName('list').setDescription('List all server memberships.')),
-    async execute(interaction) {
-        if (!isOwner(interaction.user.id))
-            return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
-        const sub = interaction.options.getSubcommand();
-        if (sub === 'add') {
-            const serverId = interaction.options.getString('server_id', true).trim();
-            if (!/^\d{15,25}$/.test(serverId))
-                return interaction.reply({ embeds: [ui.errorEmbed('Invalid Server ID', 'Enter a valid Discord server ID.')], ephemeral: true });
-            const days = interaction.options.getInteger('days') || 30;
-            const plan = interaction.options.getString('plan') || `${days} Days`;
-            const note = interaction.options.getString('note') || '';
-            const row = db.addMembership(serverId, { days, plan, note });
-            return interaction.reply({ embeds: [ui.okEmbed('Membership Added', `**Server:** \`${serverId}\`\n**Plan:** ${row.plan}\n**Expires:** <t:${Math.floor(row.expiresAt / 1000)}:F> (<t:${Math.floor(row.expiresAt / 1000)}:R>)`)] });
-        }
-        if (sub === 'remove') {
-            const serverId = interaction.options.getString('server_id', true).trim();
-            db.removeMembership(serverId);
-            return interaction.reply({ embeds: [ui.okEmbed('Membership Removed', `Membership for \`${serverId}\` has been removed.`)] });
-        }
-        return interaction.reply({ embeds: [ui.membershipListEmbed(db.listMemberships(), 1)], components: ui.membershipListRows(db.listMemberships(), 1), ephemeral: true });
     }
 });
 commands.push({
@@ -3497,6 +3363,22 @@ db.pragma('journal_mode = WAL');
 db.pragma('synchronous = FULL');
 db.pragma('busy_timeout = 5000');
 db.pragma('foreign_keys = ON');
+try {
+    if (DB_PATH !== ':memory:' && fs.existsSync(DB_PATH)) {
+        const existingTables = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(r => r.name);
+        if (existingTables.length > 0 && !existingTables.includes('emoji_registry')) {
+            const bakPath = `${DB_PATH}.pre-migration.bak`;
+            if (!fs.existsSync(bakPath)) {
+                try { db.pragma('wal_checkpoint(TRUNCATE)'); } catch { }
+                fs.copyFileSync(DB_PATH, bakPath);
+                console.log(`[AunXz] Created pre-migration SQLite backup: ${bakPath}`);
+            }
+        }
+    }
+}
+catch (e) {
+    console.warn('[AunXz] Pre-migration SQLite backup skipped:', e?.message || e);
+}
 function hasColumn(table, column) {
     return db.prepare(`PRAGMA table_info(${table})`).all().some(c => c.name === column);
 }
@@ -3745,9 +3627,9 @@ const DEFAULT_CONFIG = {
     logs: { enabled: true, mod: null, message: null, member: null, voice: null, antinuke: null, server: null, ticket: null, join: null, detailMode: 'detailed', contentLogging: true, evidenceRetentionDays: 7, ignoreBots: false, ignoredChannelIds: [], ignoredUserIds: [], ignoredRoleIds: [], events: { messageCreate: false, messageDelete: true, messageUpdate: true, bulkDelete: true, memberJoin: true, memberLeave: true, memberUpdate: true, memberRoles: true, roleCreate: true, roleDelete: true, roleUpdate: true, channelCreate: true, channelDelete: true, channelUpdate: true, guildUpdate: true, banAdd: true, banRemove: true, voiceStateUpdate: true, inviteCreate: true, inviteDelete: true } },
     welcome: { enabled: false, channel: null, message: 'Welcome {user} to {server}! You are member #{count}.', autoroleId: null },
     leave: { enabled: false, channel: null, message: '{user} has left the server.' },
-    boost: { enabled: false, channel: null, message: '{user} just boosted the server! 🚀' },
+    boost: { enabled: false, channel: null, message: '{user} just boosted the server!' },
     greetvoice: { enabled: false, roleId: null, vcId: null, ttsPrompt: null, ttsVoice: 'us', audioPath: null, mode: 'tts', cooldownSeconds: 30 },
-    greetmessage: { enabled: false, channelId: null, message: 'Welcome {user}!', image: null, title: '👋 Welcome!', color: null, showAvatar: true, ping: true },
+    greetmessage: { enabled: false, channelId: null, message: 'Welcome {user}!', image: null, title: 'Welcome!', color: null, showAvatar: true, ping: true },
     antinuke: {
         enabled: false, punishment: 'ban', maxChannelDeletes: 3, maxChannelCreates: 5, maxRoleDeletes: 3, maxRoleCreates: 5,
         maxBans: 3, maxKicks: 3, maxWebhookCreates: 3, maxRoleUpdates: 5, windowSeconds: 10, protectOwner: true
@@ -3774,7 +3656,7 @@ const DEFAULT_CONFIG = {
     polls: { enabled: true },
     snipeEnabled: true,
     nsfwFilter: { enabled: false },
-    birthdays: { enabled: false, panelChannelId: null, wishChannelId: null, wishMessage: 'Happy Birthday {user}! 🎂', entries: {} },
+    birthdays: { enabled: false, panelChannelId: null, wishChannelId: null, wishMessage: 'Happy Birthday {user}!', entries: {} },
     starboard: { enabled: false, channelId: null, threshold: 3 },
     inviteTracker: { enabled: false },
     staffApplications: { enabled: false, panelChannelId: null, logChannelId: null, questions: [], title: 'Staff Applications', description: 'Click Apply to start your application.', dmIntro: 'Are you ready to start your staff application?', applicantRoleId: null, acceptedRoleId: null, cooldownHours: 24, acceptMessage: 'Congratulations! Your application was accepted.', denyMessage: 'Thank you for applying. Your application was not accepted this time.' },
@@ -3858,11 +3740,35 @@ function bumpSpam(guildId, userId, windowSeconds) { const now = Date.now(); cons
 } const n = r.count + 1; db.prepare('UPDATE spam_tracker SET count=? WHERE guildId=? AND userId=?').run(n, guildId, userId); return n; }
 function trackJoin(guildId, userId) { db.prepare('INSERT INTO join_tracker(guildId,userId,timestamp) VALUES (?,?,?)').run(guildId, userId, Date.now()); }
 function recentJoinCount(guildId, windowSeconds) { return db.prepare('SELECT COUNT(*) c FROM join_tracker WHERE guildId=? AND timestamp>?').get(guildId, Date.now() - windowSeconds * 1000).c; }
-function getEmojiOverride(name) { return db.prepare('SELECT value FROM emoji_overrides WHERE name=?').get(name)?.value || null; }
-function setEmojiOverride(name, value) { db.prepare('INSERT INTO emoji_overrides(name,value) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value').run(name, value); }
-function resetEmojiOverride(name) { db.prepare('DELETE FROM emoji_overrides WHERE name=?').run(name); }
-function getAllEmojiOverrides() { const out = {}; for (const r of db.prepare('SELECT name,value FROM emoji_overrides').all())
-    out[r.name] = r.value; return out; }
+let _services = { emojiRegistry: null, membershipService: null, blacklistService: null };
+function attachServices(services = {}) {
+    _services = { ..._services, ...services };
+}
+function getEmojiOverride(name) {
+    if (_services.emojiRegistry) {
+        const e = _services.emojiRegistry.getEntry(name);
+        return e && e.currentValue !== e.defaultValue ? e.currentValue : null;
+    }
+    return db.prepare('SELECT value FROM emoji_overrides WHERE name=?').get(name)?.value || null;
+}
+function setEmojiOverride(name, value) {
+    if (_services.emojiRegistry)
+        return _services.emojiRegistry.setEmoji(name, value);
+    db.prepare('INSERT INTO emoji_overrides(name,value) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value').run(name, value);
+}
+function resetEmojiOverride(name) {
+    if (_services.emojiRegistry)
+        return _services.emojiRegistry.resetEmoji(name);
+    db.prepare('DELETE FROM emoji_overrides WHERE name=?').run(name);
+}
+function getAllEmojiOverrides() {
+    if (_services.emojiRegistry)
+        return _services.emojiRegistry.getAllOverridesMap();
+    const out = {};
+    for (const r of db.prepare('SELECT name,value FROM emoji_overrides').all())
+        out[r.name] = r.value;
+    return out;
+}
 function saveEmojiSnapshot(values) { const code = 'EM-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase(); db.prepare('INSERT INTO emoji_snapshots(code,data,createdAt) VALUES (?,?,?)').run(code, JSON.stringify(values || {}), Date.now()); return code; }
 function getEmojiSnapshot(code) { const r = db.prepare('SELECT data FROM emoji_snapshots WHERE code=?').get(String(code || '').trim()); if (!r)
     return null; try {
@@ -3907,15 +3813,52 @@ catch {
     return {};
 } }
 function saveOwnerConfig(partial) { const current = getOwnerConfig(); const merged = deepMerge(current, partial || {}); db.prepare('INSERT INTO owner_config(id,data) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data').run(JSON.stringify(merged)); return merged; }
-function getGlobalBlacklist() { const ids = getOwnerConfig().blacklistedGuildOwnerIds; return [...new Set((Array.isArray(ids) ? ids : []).map(x => String(x).trim()).filter(x => /^\d{15,25}$/.test(x)))]; }
-function addGlobalBlacklist(userId) { const id = String(userId || '').trim(); if (!/^\d{15,25}$/.test(id))
-    throw new Error('Enter a valid Discord user ID.'); const ids = getGlobalBlacklist(); if (!ids.includes(id))
-    ids.push(id); saveOwnerConfig({ blacklistedGuildOwnerIds: ids }); return ids; }
-function removeGlobalBlacklist(userId) { const id = String(userId || '').trim(); const ids = getGlobalBlacklist().filter(x => x !== id); saveOwnerConfig({ blacklistedGuildOwnerIds: ids }); return ids; }
-function membership(guildId) { return db.prepare('SELECT * FROM memberships WHERE guildId=?').get(guildId) || null; }
-function addMembership(guildId, { days = 30, plan = null, note = '' } = {}) { const n = Math.max(1, Number(days) || 30); const now = Date.now(); const old = membership(guildId); const start = old && old.expiresAt > now ? old.expiresAt : now; const expires = start + n * 86400000; const label = plan || `${n} Days`; db.prepare('INSERT INTO memberships(guildId,plan,durationDays,createdAt,expiresAt,note) VALUES(?,?,?,?,?,?) ON CONFLICT(guildId) DO UPDATE SET plan=excluded.plan,durationDays=excluded.durationDays,createdAt=excluded.createdAt,expiresAt=excluded.expiresAt,note=excluded.note').run(guildId, label, n, now, expires, String(note || '')); return membership(guildId); }
-function removeMembership(guildId) { db.prepare('DELETE FROM memberships WHERE guildId=?').run(guildId); }
-function listMemberships() { return db.prepare('SELECT * FROM memberships ORDER BY expiresAt DESC').all().map(r => ({ ...r, status: Date.now() < r.expiresAt ? 'active' : 'expired' })); }
+function getGlobalBlacklist() {
+    if (_services.blacklistService)
+        return _services.blacklistService.list({ page: 1, pageSize: 5000 }).items.map(r => r.userId);
+    const ids = getOwnerConfig().blacklistedGuildOwnerIds;
+    return [...new Set((Array.isArray(ids) ? ids : []).map(x => String(x).trim()).filter(x => /^\d{15,25}$/.test(x)))];
+}
+function addGlobalBlacklist(userId) {
+    if (_services.blacklistService)
+        return _services.blacklistService.add({ userId });
+    const id = String(userId || '').trim();
+    if (!/^\d{15,25}$/.test(id))
+        throw new Error('Enter a valid Discord user ID.');
+    const ids = getGlobalBlacklist();
+    if (!ids.includes(id))
+        ids.push(id);
+    saveOwnerConfig({ blacklistedGuildOwnerIds: ids });
+    return ids;
+}
+function removeGlobalBlacklist(userId) {
+    if (_services.blacklistService)
+        return _services.blacklistService.remove({ userId });
+    const id = String(userId || '').trim();
+    const ids = getGlobalBlacklist().filter(x => x !== id);
+    saveOwnerConfig({ blacklistedGuildOwnerIds: ids });
+    return ids;
+}
+function membership(guildId) {
+    if (_services.membershipService)
+        return _services.membershipService.getMembership(guildId);
+    return db.prepare('SELECT * FROM memberships WHERE guildId=?').get(guildId) || null;
+}
+function addMembership(guildId, { days = 30, plan = null, note = '' } = {}) {
+    if (_services.membershipService)
+        return _services.membershipService.addMembership({ guildId, plan: plan || 'Premium', duration: 'custom', customDays: Math.max(1, Number(days) || 30), note });
+    const n = Math.max(1, Number(days) || 30); const now = Date.now(); const old = membership(guildId); const start = old && old.expiresAt > now ? old.expiresAt : now; const expires = start + n * 86400000; const label = plan || `${n} Days`; db.prepare('INSERT INTO memberships(guildId,plan,durationDays,createdAt,expiresAt,note) VALUES(?,?,?,?,?,?) ON CONFLICT(guildId) DO UPDATE SET plan=excluded.plan,durationDays=excluded.durationDays,createdAt=excluded.createdAt,expiresAt=excluded.expiresAt,note=excluded.note').run(guildId, label, n, now, expires, String(note || '')); return membership(guildId);
+}
+function removeMembership(guildId) {
+    if (_services.membershipService)
+        return _services.membershipService.removeMembership({ guildId });
+    db.prepare('DELETE FROM memberships WHERE guildId=?').run(guildId);
+}
+function listMemberships() {
+    if (_services.membershipService)
+        return _services.membershipService.listMemberships({ page: 1, pageSize: 5000 }).items;
+    return db.prepare('SELECT * FROM memberships ORDER BY expiresAt DESC').all().map(r => ({ ...r, status: Date.now() < r.expiresAt ? 'active' : 'expired' }));
+}
 function createGiveaway(guildId, hostId, opts = {}) { const info = { prize: String(opts.prize || 'Giveaway'), winners: Math.max(1, Number(opts.winners) || 1), durationMs: Number(opts.durationMs) || 0, endsAt: Number(opts.endsAt) || 0, channelId: opts.channelId || null, createdAt: Date.now() }; const q = db.prepare('INSERT INTO giveaways(guildId,hostId,prize,winners,durationMs,endsAt,channelId,status,createdAt) VALUES (?,?,?,?,?,?,?,?,?)'); const result = q.run(guildId, hostId, info.prize, info.winners, info.durationMs, info.endsAt, info.channelId, 'configuring', info.createdAt); return getGiveaway(guildId, result.lastInsertRowid); }
 function getGiveaway(guildId, id) { return db.prepare('SELECT * FROM giveaways WHERE guildId=? AND id=?').get(guildId, Number(id)); }
 function listGiveaways(guildId, limit = 50) { return db.prepare('SELECT * FROM giveaways WHERE guildId=? ORDER BY id DESC LIMIT ?').all(guildId, limit); }
@@ -4168,7 +4111,8 @@ module.exports = {
     createApplication, getApplication, pendingApplicationForUser, lastApplicationForUser, updateApplication,
     logOwnerAudit, recordError, listErrors, clearErrors, trackCommandUse, commandUsage, getToggle, listToggles, setToggle, removeToggle, listWhitelist,
     createOwnerSession, getOwnerSession, updateOwnerSessionActivity, revokeOwnerSession, revokeAllOwnerSessions,
-    registerOwnerDevice, getOwnerDevice, listOwnerDevices, recordOwnerAction, listOwnerActions, savePushToken
+    registerOwnerDevice, getOwnerDevice, listOwnerDevices, recordOwnerAction, listOwnerActions, savePushToken,
+    attachServices
 };
 
 };
@@ -4183,6 +4127,8 @@ const {
 } = require('discord.js');
 const dbm = require('./database');
 const ui = require('./ui');
+const em = k => ui.emoji(k);
+const compEm = k => (typeof ui.componentEmoji === 'function' ? ui.componentEmoji(k) : ui.emoji(k));
 
 const LIMITS = { title: 256, description: 4096, fieldName: 256, fieldValue: 1024, fields: 25, footer: 2048, author: 256, total: 6000, buttons: 10, buttonLabel: 80, buttonUrl: 512, name: 64, perGuild: 250 };
 const SESSION_TTL = 20 * 60 * 1000;
@@ -4439,8 +4385,8 @@ function openSession(data, ttl = SESSION_TTL) {
 function editorPayload(sid, s) {
     const d = s.draft;
     const problems = validateDraft(d).filter(x => !(x.startsWith('The embed is empty') && !hasContent(d)) || true);
-    const head = `${ui.emoji('settings')} **AunXz Embed Editor** · ${s.mode === 'edit' ? 'editing' : 'creating'} **${s.name}** · ${embedLength(d)}/${LIMITS.total} chars` +
-        (problems.length ? `\n⚠️ ${problems.slice(0, 3).join(' · ')}${problems.length > 3 ? ` (+${problems.length - 3} more)` : ''}` : '\n✅ Ready to save — press **Preview** to see the final result.');
+    const head = `${em('AUNXZ_SETTINGS')} **AunXz Embed Editor** · ${s.mode === 'edit' ? 'editing' : 'creating'} **${s.name}** · ${embedLength(d)}/${LIMITS.total} chars` +
+        (problems.length ? `\n${em('AUNXZ_WARNING')} ${problems.slice(0, 3).join(' · ')}${problems.length > 3 ? ` (+${problems.length - 3} more)` : ''}` : `\n${em('AUNXZ_SUCCESS')} Ready to save — press **Preview** to see the final result.`);
     const b = (action, label, style, emoji, disabled = false) => {
         const x = new ButtonBuilder().setCustomId(`emb:${sid}:${action}`).setLabel(label).setStyle(style);
         if (emoji) x.setEmoji(emoji);
@@ -4448,8 +4394,8 @@ function editorPayload(sid, s) {
     };
     const S = ButtonStyle;
     const rows = [
-        new ActionRowBuilder().addComponents(b('text', 'Text', S.Primary, '📝'), b('style', 'Style', S.Primary, '🎨'), b('author', 'Author', S.Secondary, '👤'), b('footer', 'Footer', S.Secondary, '🔻'), b('images', 'Images', S.Secondary, '🖼️')),
-        new ActionRowBuilder().addComponents(b('field', 'Field', S.Secondary, '➕', d.fields.length >= LIMITS.fields), b('button', 'Button', S.Secondary, '🔘', d.buttons.length >= LIMITS.buttons), b('ts', d.timestamp ? 'Time: On' : 'Time: Off', d.timestamp ? S.Success : S.Secondary, '🕒'), b('preview', 'Preview', S.Primary, '👁️'))
+        new ActionRowBuilder().addComponents(b('text', 'Text', S.Primary, compEm('AUNXZ_MEMO')), b('style', 'Style', S.Primary, compEm('AUNXZ_PALETTE')), b('author', 'Author', S.Secondary, compEm('AUNXZ_USER')), b('footer', 'Footer', S.Secondary, compEm('AUNXZ_TRIANGLE_DOWN')), b('images', 'Images', S.Secondary, compEm('AUNXZ_IMAGE'))),
+        new ActionRowBuilder().addComponents(b('field', 'Field', S.Secondary, compEm('AUNXZ_ADD'), d.fields.length >= LIMITS.fields), b('button', 'Button', S.Secondary, compEm('AUNXZ_RADIO'), d.buttons.length >= LIMITS.buttons), b('ts', d.timestamp ? 'Time: On' : 'Time: Off', d.timestamp ? S.Success : S.Secondary, compEm('AUNXZ_CLOCK')), b('preview', 'Preview', S.Primary, compEm('AUNXZ_VISIBLE')))
     ];
     if (d.fields.length)
         rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`emb:${sid}:rmf`).setPlaceholder(`Remove a field (${d.fields.length})…`)
@@ -4457,9 +4403,9 @@ function editorPayload(sid, s) {
     if (d.buttons.length)
         rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`emb:${sid}:rmb`).setPlaceholder(`Remove a button (${d.buttons.length})…`)
             .addOptions(d.buttons.slice(0, 10).map((x, i) => ({ label: `${i + 1}. ${x.label}${x.targetName ? ` → ${x.targetName}` : ''}`.slice(0, 100), value: String(i) })))));
-    const last = [b('save', 'Save', S.Success, '💾'), b('cancel', 'Cancel', S.Secondary, '✖️')];
+    const last = [b('save', 'Save', S.Success, compEm('AUNXZ_SAVE')), b('cancel', 'Cancel', S.Secondary, compEm('AUNXZ_CANCEL'))];
     if (s.mode === 'edit')
-        last.push(b('del', 'Delete', S.Danger, '🗑️'));
+        last.push(b('del', 'Delete', S.Danger, compEm('AUNXZ_DELETE')));
     rows.push(new ActionRowBuilder().addComponents(last));
     return { content: head, embeds: [buildEmbed(d, { placeholder: true })], components: rows };
 }
@@ -4778,7 +4724,7 @@ async function handleEditor(i, sid, s, action) {
         case 'preview': {
             const problems = validateDraft(d);
             await i.reply({
-                content: problems.length ? `⚠️ Not ready to save:\n• ${problems.slice(0, 6).join('\n• ')}` : '👁️ Preview — exactly what will be sent:',
+                content: problems.length ? `${em('AUNXZ_WARNING')} Not ready to save:\n• ${problems.slice(0, 6).join('\n• ')}` : `${em('AUNXZ_VISIBLE')} Preview — exactly what will be sent:`,
                 embeds: [buildEmbed(d, { placeholder: true })], components: problems.some(p => p.startsWith('Button')) ? [] : buildLinkRows(d), ephemeral: true
             });
             return true;
@@ -4832,7 +4778,7 @@ async function saveSession(i, sid, s) {
         return true;
     }
     sessions.delete(sid);
-    await i.update({ content: `✅ **${s.name}** ${s.mode === 'create' ? 'saved' : 'updated'}. Send it with \`/embed send name:${s.name}\`.`, embeds: [buildEmbed(s.draft)], components: [] });
+    await i.update({ content: `${em('AUNXZ_SUCCESS')} **${s.name}** ${s.mode === 'create' ? 'saved' : 'updated'}. Send it with \`/embed send name:${s.name}\`.`, embeds: [buildEmbed(s.draft)], components: [] });
     return true;
 }
 
@@ -4840,7 +4786,6 @@ module.exports = {
     command, commands: [command], handleInteraction, handleAutocomplete,
     _internals: { sessions, LIMITS, normalizeDraft, validateDraft, applyModal, parseColor, isHttpUrl, isValidButtonEmoji, embedLength, canModify, canUse, missingPerms, emptyDraft, openSession, cmdSend }
 };
-
 };
 __modules["embeds.js"] = function(module, exports, require, __filename, __dirname) {
 const COLORS = {
@@ -4884,7 +4829,7 @@ function fill(text, user, guild) {
     return String(text || 'Welcome {user}!').replace(/{user}/g, `${user}`).replace(/{server}/g, guild.name).replace(/{count}/g, String(guild.memberCount));
 }
 function buildGreetPayload(guild, user, cfg, { test = false } = {}) {
-    const e = ui.base(`${cfg.title || '👋 Welcome!'}${test ? ' (Preview)' : ''}`).setDescription(fill(cfg.message, user, guild));
+    const e = ui.base(`${cfg.title || `${ui.emoji('AUNXZ_WAVE')} Welcome!`}${test ? ' (Preview)' : ''}`).setDescription(fill(cfg.message, user, guild));
     if (cfg.color)
         e.setColor(Number(cfg.color));
     if (cfg.showAvatar !== false && user.displayAvatarURL)
@@ -4924,7 +4869,7 @@ async function handleInteraction(i) {
             let note = null;
             if (field === 'title') {
                 const v = i.fields.getTextInputValue('value').trim().slice(0, 100);
-                save(gid, { title: v || '👋 Welcome!' });
+                save(gid, { title: v || `${ui.emoji('AUNXZ_WAVE')} Welcome!` });
             }
             else if (field === 'color') {
                 const raw = i.fields.getTextInputValue('value').trim();
@@ -4933,7 +4878,7 @@ async function handleInteraction(i) {
                 else {
                     const c = h.parseHexColor(raw);
                     if (c === null)
-                        note = '⚠️ Invalid color — use a hex code like `#5865F2`.';
+                        note = `${ui.emoji('AUNXZ_WARNING')} Invalid color — use a hex code like \`#5865F2\`.`;
                     else
                         save(gid, { color: c });
                 }
@@ -4962,23 +4907,23 @@ async function handleInteraction(i) {
             }
             if (opt === 'message') {
                 return void await h.startTextCapture(i, {
-                    title: '💬 Send your welcome message', hint: 'Send the message text **below this panel**. Use `{user}`, `{server}` and `{count}`.',
+                    title: `${ui.emoji('AUNXZ_CHAT')} Send your welcome message`, hint: 'Send the message text **below this panel**. Use `{user}`, `{server}` and `{count}`.',
                     maxLength: 1500, current: cfgOf(gid).message,
                     onSave: async (text) => { save(gid, { message: text }); },
-                    render: () => render(gid, ['✅ Message saved.'])
+                    render: () => render(gid, [`${ui.emoji('AUNXZ_SUCCESS')} Message saved.`])
                 });
             }
             if (opt === 'image') {
                 return void await h.startTextCapture(i, {
-                    title: '🖼️ Send your image or GIF', hint: 'Upload an image/GIF **or** paste an image link as a message below.', accept: 'image',
+                    title: `${ui.emoji('AUNXZ_IMAGE')} Send your image or GIF`, hint: 'Upload an image/GIF **or** paste an image link as a message below.', accept: 'image',
                     onSave: async (v) => { save(gid, { image: typeof v === 'string' ? v : v.url }); },
-                    render: () => render(gid, ['✅ Image saved.'])
+                    render: () => render(gid, [`${ui.emoji('AUNXZ_SUCCESS')} Image saved.`])
                 });
             }
             if (opt === 'clear_image') {
                 await i.deferUpdate();
                 save(gid, { image: null });
-                return void await i.editReply(render(gid, ['🗑️ Image removed.']));
+                return void await i.editReply(render(gid, [`${ui.emoji('AUNXZ_DELETE')} Image removed.`]));
             }
             return true;
         }
@@ -4989,13 +4934,13 @@ async function handleInteraction(i) {
                 const c = cfgOf(gid);
                 const ch = i.channel;
                 await ch.send(buildGreetPayload(i.guild, i.user, c, { test: true })).catch(() => { });
-                return void await i.editReply(render(gid, ['👁️ Preview posted in this channel.']));
+                return void await i.editReply(render(gid, [`${ui.emoji('AUNXZ_VISIBLE')} Preview posted in this channel.`]));
             }
             await i.deferUpdate();
             const c = cfgOf(gid);
             if (action === 'toggle') {
                 if (!c.enabled && !c.channelId)
-                    return void await i.editReply(render(gid, ['⚠️ Choose a welcome channel first.']));
+                    return void await i.editReply(render(gid, [`${ui.emoji('AUNXZ_WARNING')} Choose a welcome channel first.`]));
                 save(gid, { enabled: !c.enabled });
             }
             else if (action === 'ping')
@@ -5154,28 +5099,28 @@ async function applyVoiceSetup(guild, cfg) {
     if (cfg.vcId) {
         try {
             const r = await sys.ensureBotInVC(guild, cfg.vcId);
-            notes.push(r.joined ? `🔊 Joined ${r.channel}.` : `🔊 Already connected to ${r.channel}.`);
+            notes.push(r.joined ? `${ui.emoji('AUNXZ_VOICE')} Joined ${r.channel}.` : `${ui.emoji('AUNXZ_VOICE')} Already connected to ${r.channel}.`);
         }
         catch (e) {
-            notes.push(`⚠️ Could not join the voice channel: ${e.message}`);
+            notes.push(`${ui.emoji('AUNXZ_WARNING')} Could not join the voice channel: ${e.message}`);
         }
     }
     const role = cfg.roleId && guild.roles.cache.get(cfg.roleId);
     if (role && cfg.vcId) {
         try {
             const r = await sys.lockRoleToSingleChannel(guild, role, cfg.vcId);
-            notes.push(`🔒 ${role}: hid **${r.hidden}** channel(s), **${r.alreadyHidden}** already hidden, greeting VC visible.`);
+            notes.push(`${ui.emoji('AUNXZ_LOCKED')} ${role}: hid **${r.hidden}** channel(s), **${r.alreadyHidden}** already hidden, greeting VC visible.`);
             if (r.adminBypass)
-                notes.push('⚠️ That role has **Administrator**, which ignores channel permissions. Remove it from the role.');
+                notes.push(`${ui.emoji('AUNXZ_WARNING')} That role has **Administrator**, which ignores channel permissions. Remove it from the role.`);
             if (r.failed.length)
-                notes.push(`⚠️ ${r.failed.length} channel(s) could not be changed (check my Manage Channels/role position).`);
+                notes.push(`${ui.emoji('AUNXZ_WARNING')} ${r.failed.length} channel(s) could not be changed (check my Manage Channels/role position).`);
         }
         catch (e) {
-            notes.push(`⚠️ Permission sweep failed: ${e.message}`);
+            notes.push(`${ui.emoji('AUNXZ_WARNING')} Permission sweep failed: ${e.message}`);
         }
     }
     else if (!role)
-        notes.push('ℹ️ Choose a gate role to lock it to the greeting channel.');
+        notes.push(`${ui.emoji('AUNXZ_INFO')} Choose a gate role to lock it to the greeting channel.`);
     return notes;
 }
 const setupCommand = {
@@ -5214,7 +5159,7 @@ async function handleSetupInteraction(i) {
             : !me?.permissions.has(PermissionFlagsBits.ManageRoles) ? 'I need **Manage Roles**.' : role.position >= me.roles.highest.position ? `${role} is equal to or above my highest role — move my role higher.` : null;
         await i.deferUpdate();
         if (bad)
-            return void await redraw([`⚠️ ${bad}`]);
+            return void await redraw([`${ui.emoji('AUNXZ_WARNING')} ${bad}`]);
         const cfg = save(gid, { roleId: role.id });
         return void await redraw(await applyVoiceSetup(g, cfg));
     }
@@ -5225,19 +5170,19 @@ async function handleSetupInteraction(i) {
     }
     if (id === 'greetvoice_cfg:prompt') {
         return void await h.startTextCapture(i, {
-            title: '✏️ Send your TTS prompt', hint: 'Send the text the bot should speak as a **message below this panel**. I will save it and delete your message.',
+            title: `${ui.emoji('AUNXZ_RENAME')} Send your TTS prompt`, hint: 'Send the text the bot should speak as a **message below this panel**. I will save it and delete your message.',
             maxLength: 1000, current: cfgOf(gid).ttsPrompt,
             onSave: async (text) => { const c = cfgOf(gid); if (c.audioPath)
                 await sys.removeGreetvoiceAudio(c.audioPath); save(gid, { ttsPrompt: text, audioPath: null, mode: 'tts' }); },
-            render: () => renderPanel(gid, ['✅ Prompt saved.'])
+            render: () => renderPanel(gid, [`${ui.emoji('AUNXZ_SUCCESS')} Prompt saved.`])
         });
     }
     if (id === 'greetvoice_cfg:audio') {
         return void await h.startTextCapture(i, {
-            title: '🎵 Send your audio file', hint: 'Upload an **mp3 / wav / ogg / m4a** file as a message below. I will save it and delete the upload.', accept: 'audio',
+            title: `${ui.emoji('AUNXZ_MUSIC')} Send your audio file`, hint: 'Upload an **mp3 / wav / ogg / m4a** file as a message below. I will save it and delete the upload.', accept: 'audio',
             onSave: async (att) => { const old = cfgOf(gid).audioPath; const saved = await sys.saveGreetvoiceAudio(gid, att); save(gid, { audioPath: saved, mode: 'audio' }); if (old && old !== saved)
                 await sys.removeGreetvoiceAudio(old); },
-            render: () => renderPanel(gid, ['✅ Audio saved.'])
+            render: () => renderPanel(gid, [`${ui.emoji('AUNXZ_SUCCESS')} Audio saved.`])
         });
     }
     if (id === 'greetvoice_cfg:remove_audio') {
@@ -5253,9 +5198,9 @@ async function handleSetupInteraction(i) {
         const c = cfgOf(gid);
         const next = c.mode === 'audio' ? 'tts' : 'audio';
         if (next === 'audio' && !c.audioPath)
-            return void await redraw(['⚠️ Upload an audio file first.']);
+            return void await redraw([`${ui.emoji('AUNXZ_WARNING')} Upload an audio file first.`]);
         if (next === 'tts' && !c.ttsPrompt)
-            return void await redraw(['⚠️ Set a TTS prompt first.']);
+            return void await redraw([`${ui.emoji('AUNXZ_WARNING')} Set a TTS prompt first.`]);
         save(gid, { mode: next });
         return void await redraw();
     }
@@ -5263,7 +5208,7 @@ async function handleSetupInteraction(i) {
         await i.deferUpdate();
         const c = cfgOf(gid);
         if (!c.enabled && (!c.vcId || !c.roleId || (c.mode === 'audio' ? !c.audioPath : !String(c.ttsPrompt || '').trim()))) {
-            return void await redraw(['⚠️ Choose a voice channel, a gate role and a prompt/audio before enabling.']);
+            return void await redraw([`${ui.emoji('AUNXZ_WARNING')} Choose a voice channel, a gate role and a prompt/audio before enabling.`]);
         }
         const next = save(gid, { enabled: !c.enabled });
         return void await redraw(next.enabled ? await applyVoiceSetup(g, next) : []);
@@ -5272,14 +5217,14 @@ async function handleSetupInteraction(i) {
         await i.deferUpdate();
         const c = cfgOf(gid);
         if (!c.vcId || (!c.ttsPrompt && !c.audioPath))
-            return void await redraw(['⚠️ Choose a voice channel and set a prompt/audio first.']);
-        await redraw(['▶️ Playing the greeting…']);
+            return void await redraw([`${ui.emoji('AUNXZ_WARNING')} Choose a voice channel and set a prompt/audio first.`]);
+        await redraw([`${ui.emoji('AUNXZ_NEXT')} Playing the greeting…`]);
         try {
             await sys.playGreetvoiceGreeting(g, c);
-            return void await redraw(['✅ Test finished playing.']);
+            return void await redraw([`${ui.emoji('AUNXZ_SUCCESS')} Test finished playing.`]);
         }
         catch (e) {
-            return void await redraw([`⚠️ Test failed: ${String(e?.message || e).slice(0, 300)}`]);
+            return void await redraw([`${ui.emoji('AUNXZ_WARNING')} Test failed: ${String(e?.message || e).slice(0, 300)}`]);
         }
     }
     return false;
@@ -5333,9 +5278,13 @@ const ui = require('./ui');
 const THEME = {
     main: ui.THEME, success: ui.OK, error: ui.DANGER, warning: ui.WARN, info: 0x5865F2,
     emoji: {
-        on: () => ui.emoji('enabled'), off: () => ui.emoji('disabled'), ok: () => ui.emoji('success'),
-        err: () => ui.emoji('error'), warn: () => ui.emoji('warning'), settings: () => ui.emoji('settings'),
-        back: '◀️', home: '🏠', list: '📋', edit: '✏️', trash: () => ui.emoji('delete')
+        on: () => ui.emoji('AUNXZ_ENABLED'), off: () => ui.emoji('AUNXZ_DISABLED'), ok: () => ui.emoji('AUNXZ_SUCCESS'),
+        err: () => ui.emoji('AUNXZ_ERROR'), warn: () => ui.emoji('AUNXZ_WARNING'), settings: () => ui.emoji('AUNXZ_SETTINGS'),
+        get back() { return ui.componentEmoji ? ui.componentEmoji('AUNXZ_PREV') : ui.emoji('AUNXZ_PREV'); },
+        get home() { return ui.componentEmoji ? ui.componentEmoji('AUNXZ_HOME') : ui.emoji('AUNXZ_HOME'); },
+        get list() { return ui.emoji('AUNXZ_CLIPBOARD'); },
+        get edit() { return ui.componentEmoji ? ui.componentEmoji('AUNXZ_RENAME') : ui.emoji('AUNXZ_RENAME'); },
+        trash: () => ui.emoji('AUNXZ_DELETE')
     }
 };
 const clip = (text, max) => { const t = String(text ?? ''); return t.length > max ? t.slice(0, Math.max(0, max - 1)) + '…' : t; };
@@ -5349,7 +5298,7 @@ function toggleButton(customId, enabled, { on = 'Enabled', off = 'Disabled', pre
         .setCustomId(customId)
         .setLabel(`${prefix}${enabled ? on : off}`.slice(0, 80))
         .setStyle(enabled ? ButtonStyle.Success : ButtonStyle.Danger)
-        .setEmoji(enabled ? THEME.emoji.on() : THEME.emoji.off());
+        .setEmoji(ui.componentEmoji ? ui.componentEmoji(enabled ? 'AUNXZ_ENABLED' : 'AUNXZ_DISABLED') : (enabled ? THEME.emoji.on() : THEME.emoji.off()));
 }
 function confirmRow(prefix, { yes = 'Confirm', no = 'Cancel', danger = true } = {}) {
     return new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`${prefix}:yes`).setLabel(yes).setStyle(danger ? ButtonStyle.Danger : ButtonStyle.Success), new ButtonBuilder().setCustomId(`${prefix}:no`).setLabel(no).setStyle(ButtonStyle.Secondary));
@@ -5440,13 +5389,25 @@ function listPages({ title, lines, emptyHint, color, perPage = 10, thumbnail }) 
     });
 }
 function pageRow(token, index, total, disabled = false) {
-    const b = (id, label, dis) => new ButtonBuilder().setCustomId(`pg:${token}:${id}`).setLabel(label).setStyle(ButtonStyle.Secondary).setDisabled(disabled || dis);
-    return new ActionRowBuilder().addComponents(b('first', '⏮', index === 0), b('prev', '◀', index === 0), b('ind', `${index + 1}/${total}`, true), b('next', '▶', index >= total - 1), b('last', '⏭', index >= total - 1));
+    const b = (id, key, fallbackLabel, dis) => {
+        const btn = new ButtonBuilder().setCustomId(`pg:${token}:${id}`).setStyle(ButtonStyle.Secondary).setDisabled(disabled || dis);
+        const em = ui.componentEmoji?.(key);
+        if (em) btn.setEmoji(em);
+        else btn.setLabel(fallbackLabel);
+        return btn;
+    };
+    return new ActionRowBuilder().addComponents(
+        b('first', 'AUNXZ_FIRST', 'First', index === 0),
+        b('prev', 'AUNXZ_PREV', 'Prev', index === 0),
+        new ButtonBuilder().setCustomId(`pg:${token}:ind`).setLabel(`${index + 1}/${total}`).setStyle(ButtonStyle.Secondary).setDisabled(true),
+        b('next', 'AUNXZ_NEXT', 'Next', index >= total - 1),
+        b('last', 'AUNXZ_LAST', 'Last', index >= total - 1)
+    );
 }
 function pagePayload(session, disabled = false) {
     const total = session.pages.length;
     const embed = EmbedBuilder.from(session.pages[session.index]);
-    embed.setFooter({ text: disabled ? `⏱ Expired • Page ${session.index + 1}/${total}` : `Page ${session.index + 1}/${total}` });
+    embed.setFooter({ text: disabled ? `${ui.emoji('AUNXZ_TIMER')} Expired • Page ${session.index + 1}/${total}` : `Page ${session.index + 1}/${total}` });
     return { embeds: [embed], components: total > 1 ? [pageRow(session.token, session.index, total, disabled)] : [] };
 }
 async function paginate(interaction, pages, { ephemeral = false, timeoutMs = DEFAULT_TIMEOUT } = {}) {
@@ -5627,7 +5588,7 @@ function watchPanel(interaction, sent, render, ms = 300000) {
                 const payload = await rec.render();
                 disableRows(payload.components);
                 if (payload.embeds?.[0]?.setFooter)
-                    payload.embeds[0].setFooter({ text: '⏱ Panel expired — run the command again' });
+                    payload.embeds[0].setFooter({ text: `${ui.emoji('AUNXZ_TIMER')} Panel expired — run the command again` });
                 if (rec.isSlash)
                     await rec.interaction.editReply(payload);
                 else
@@ -5676,6 +5637,7 @@ const crypto = require('node:crypto');
 const db = require('./database');
 const ui = require('./ui');
 const sql = db.db;
+const em = (k) => { const v = typeof ui?.emoji === 'function' ? ui.emoji(k) : ''; return typeof v === 'string' ? v : ''; };
 
 // NEXORA schema is additive and isolated from existing AunXz tables.
 sql.exec(`
@@ -5819,11 +5781,11 @@ function dashboardEmbed(guildId, section='dashboard') {
   if(section==='dashboard') {
     const enabled=Object.entries(s.modules).filter(([k,v])=>v && isModuleAvailable(k)).length;
     const available=[...AVAILABLE].length;
-    return new EmbedBuilder().setColor(0x8B5CF6).setTitle(`✦ ${safeText(s.gameName,80)} — World Engine`).setDescription(`${safeText(s.description,800)}\n\n**World:** ${safeText(s.worldTitle,100)}\n**Theme:** ${safeText(s.theme,80)} • **Difficulty:** ${safeText(s.difficulty,30)}\n**System:** ${s.enabled?'🟢 Enabled':'🔴 Disabled'} • **Maintenance:** ${s.maintenance?'On':'Off'}\n**Playable modules:** ${enabled}/${available}\n**Regions:** ${regions} • **Characters:** ${chars} • **Published quests:** ${quests}\n\nChoose a section below. Unsupported gameplay modules are visibly marked and cannot be enabled until implemented.`).setFooter({text:`Per-server world • setup persists to SQLite • ${guildId}`});
+    return new EmbedBuilder().setColor(0x8B5CF6).setTitle(`✦ ${safeText(s.gameName,80)} — World Engine`).setDescription(`${safeText(s.description,800)}\n\n**World:** ${safeText(s.worldTitle,100)}\n**Theme:** ${safeText(s.theme,80)} • **Difficulty:** ${safeText(s.difficulty,30)}\n**System:** ${s.enabled?`${em('AUNXZ_ENABLED')} Enabled`:`${em('AUNXZ_DISABLED')} Disabled`} • **Maintenance:** ${s.maintenance?'On':'Off'}\n**Playable modules:** ${enabled}/${available}\n**Regions:** ${regions} • **Characters:** ${chars} • **Published quests:** ${quests}\n\nChoose a section below. Unsupported gameplay modules are visibly marked and cannot be enabled until implemented.`).setFooter({text:`Per-server world • setup persists to SQLite • ${guildId}`});
   }
   const sec=sectionByKey.get(section); if(!sec) return dashboardEmbed(guildId);
   const mod=moduleSection[section]; const available=isModuleAvailable(mod); const enabled=!!s.modules[mod];
-  let details=`**Status:** ${available?(enabled?'🟢 Enabled':'🔴 Disabled'):'⚪ Not available in this build'}\n**Description:** ${sec[1]}\n`;
+  let details=`**Status:** ${available?(enabled?`${em('AUNXZ_ENABLED')} Enabled`:`${em('AUNXZ_DISABLED')} Disabled`):`${em('AUNXZ_NEUTRAL')} Not available in this build`}\n**Description:** ${sec[1]}\n`;
   if(section==='general') details+=`\n**Game:** ${s.gameName}\n**World:** ${s.worldTitle}\n**Currency:** ${s.currencySymbol} ${s.currencyName}\n**Difficulty:** ${s.difficulty}\n**Mode:** ${s.mode}\n**Starting coins:** ${s.startingCoins}\n**Level cap:** ${s.levelCap}\n**XP curve:** ${s.xpCurve}\n**Maintenance:** ${s.maintenance?'On':'Off'}`;
   if(section==='world'||section==='exploration') { const r=allRows('nexora_regions',guildId); details+=`\n\n**Regions (${r.length})**\n`+(r.slice(0,12).map(x=>`• **${safeText(x.name,80)}** — level ${x.minLevel}+ / ${safeText(x.difficulty,20)} / travel ${x.travelCost}`).join('\n')||'No regions configured.'); }
   if(section==='classes') { const r=allRows('nexora_classes',guildId); details+=`\n\n**Classes (${r.length})**\n`+(r.map(x=>`• **${safeText(x.name,80)}** — HP ${x.hp}, ATK ${x.attack}, DEF ${x.defense}`).join('\n')||'No classes.'); }
@@ -6008,7 +5970,7 @@ const commands=[{data:base,async execute(i){
   if(sub==='create') return characterCreate(i);
   if(sub==='profile'){const c=getCharacter(i.guildId,i.user.id);return c?i.reply({embeds:[characterEmbed(i.guild,i.user,c)],ephemeral:true}):i.reply({embeds:[ui.warnEmbed('No character','Use `/nexora create` to start your adventure.')],ephemeral:true});}
   if(sub==='classes'){const rows=sql.prepare('SELECT classId,name,description,hp,attack,defense FROM nexora_classes WHERE guildId=? ORDER BY name').all(i.guildId);return i.reply({embeds:[new EmbedBuilder().setColor(0x8B5CF6).setTitle('Available Classes').setDescription(rows.map(x=>`**${safeText(x.name,80)}** · ID \`${x.classId}\`\n${safeText(x.description,200)}\nHP ${x.hp} • ATK ${x.attack} • DEF ${x.defense}`).join('\n\n').slice(0,4000)||'No classes available.')],ephemeral:true});}
-  if(sub==='regions'){const c=getCharacter(i.guildId,i.user.id);const rows=sql.prepare('SELECT * FROM nexora_regions WHERE guildId=? ORDER BY minLevel,name').all(i.guildId);return i.reply({embeds:[new EmbedBuilder().setColor(0x8B5CF6).setTitle('World Regions').setDescription(rows.map(r=>`**${safeText(r.name,70)}** · ID \`${r.regionId}\`\nLevel ${r.minLevel}+ • ${r.difficulty} • Travel cost ${s.currencySymbol}${r.travelCost}${c&&c.level<r.minLevel?' — 🔒 level too low':''}\n${safeText(r.description,180)}`).join('\n\n').slice(0,4000))],ephemeral:true});}
+  if(sub==='regions'){const c=getCharacter(i.guildId,i.user.id);const rows=sql.prepare('SELECT * FROM nexora_regions WHERE guildId=? ORDER BY minLevel,name').all(i.guildId);return i.reply({embeds:[new EmbedBuilder().setColor(0x8B5CF6).setTitle('World Regions').setDescription(rows.map(r=>`**${safeText(r.name,70)}** · ID \`${r.regionId}\`\nLevel ${r.minLevel}+ • ${r.difficulty} • Travel cost ${s.currencySymbol}${r.travelCost}${c&&c.level<r.minLevel?` — ${em('AUNXZ_LOCKED')} level too low`:''}\n${safeText(r.description,180)}`).join('\n\n').slice(0,4000))],ephemeral:true});}
   if(sub==='explore'){
     const c=requireCharacter(i);if(!c)return; if(!s.modules.exploration)return i.reply({embeds:[ui.warnEmbed('Exploration disabled','An administrator disabled exploration.')],ephemeral:true});
     const remain=cooldownRemaining(i.guildId,i.user.id,'travel');if(remain) return i.reply({embeds:[ui.warnEmbed('Travel cooldown',`Wait ${(remain/1000).toFixed(1)} seconds before travelling again.`)],ephemeral:true});
@@ -6016,7 +5978,7 @@ const commands=[{data:base,async execute(i){
     const tx=sql.transaction(()=>{const fresh=getCharacter(i.guildId,i.user.id);if(!fresh||fresh.coins<r.travelCost)throw new Error('Currency changed before travel.');sql.prepare('UPDATE nexora_characters SET coins=coins-?,regionId=?,updatedAt=? WHERE guildId=? AND userId=?').run(r.travelCost,r.regionId,now(),i.guildId,i.user.id);sql.prepare('INSERT INTO nexora_ledger(guildId,userId,action,currencyDelta,xpDelta,reference,createdAt) VALUES(?,?,?,?,?,?,?)').run(i.guildId,i.user.id,'travel',-r.travelCost,0,`travel:${i.id}`,now());});try{tx();}catch(e){return i.reply({embeds:[ui.errorEmbed('Travel failed',e.message)],ephemeral:true});}
     setCooldown(i.guildId,i.user.id,'travel',Math.max(1,Number(s.travelCooldownSeconds)||10)*1000);trackObjective(i.guildId,i.user.id,'explore',1);const loc=sql.prepare('SELECT * FROM nexora_characters WHERE guildId=? AND userId=?').get(i.guildId,i.user.id);return i.reply({embeds:[new EmbedBuilder().setColor(0x22C55E).setTitle(`Discovered: ${r.name}`).setDescription(`${safeText(r.description,800)}\n\n**Difficulty:** ${r.difficulty}\n**Travel cost:** ${s.currencySymbol}${r.travelCost}\n**Remaining:** ${s.currencySymbol}${loc.coins}\n\nExploration progress has been updated for any active quests.`)],ephemeral:true});
   }
-  if(sub==='quests') {const c=getCharacter(i.guildId,i.user.id);if(!c)return i.reply({embeds:[ui.warnEmbed('No character','Create a character first.')],ephemeral:true});const rows=sql.prepare('SELECT q.*,p.progress,p.completedAt,p.claimedAt FROM nexora_quests q LEFT JOIN nexora_quest_progress p ON p.guildId=q.guildId AND p.questId=q.questId AND p.userId=? WHERE q.guildId=? AND q.enabled=1 AND q.minLevel<=? ORDER BY q.name').all(i.user.id,i.guildId,c.level);return i.reply({embeds:[new EmbedBuilder().setColor(0x8B5CF6).setTitle('Quest Journal').setDescription(rows.map(q=>`**${safeText(q.name,90)}** · ID \`${q.questId}\`\n${safeText(q.description,200)}\nProgress: ${q.claimedAt?'✅ Claimed':q.completedAt?'🏆 Ready to claim':`${q.progress||0}/${q.goal} • ${q.objective}`}\nReward: ${q.rewardXp} XP / ${s.currencySymbol}${q.rewardCoins}`).join('\n\n').slice(0,4000)||'No available quests.')],ephemeral:true});}
+  if(sub==='quests') {const c=getCharacter(i.guildId,i.user.id);if(!c)return i.reply({embeds:[ui.warnEmbed('No character','Create a character first.')],ephemeral:true});const rows=sql.prepare('SELECT q.*,p.progress,p.completedAt,p.claimedAt FROM nexora_quests q LEFT JOIN nexora_quest_progress p ON p.guildId=q.guildId AND p.questId=q.questId AND p.userId=? WHERE q.guildId=? AND q.enabled=1 AND q.minLevel<=? ORDER BY q.name').all(i.user.id,i.guildId,c.level);return i.reply({embeds:[new EmbedBuilder().setColor(0x8B5CF6).setTitle('Quest Journal').setDescription(rows.map(q=>`**${safeText(q.name,90)}** · ID \`${q.questId}\`\n${safeText(q.description,200)}\nProgress: ${q.claimedAt?`${em('AUNXZ_SUCCESS')} Claimed`:q.completedAt?`${em('AUNXZ_TROPHY')} Ready to claim`:`${q.progress||0}/${q.goal} • ${q.objective}`}\nReward: ${q.rewardXp} XP / ${s.currencySymbol}${q.rewardCoins}`).join('\n\n').slice(0,4000)||'No available quests.')],ephemeral:true});}
   if(sub==='quest-start') {const c=requireCharacter(i);if(!c)return;const q=sql.prepare('SELECT * FROM nexora_quests WHERE guildId=? AND questId=? AND enabled=1').get(i.guildId,slug(i.options.getString('quest_id',true)));if(!q)return i.reply({embeds:[ui.errorEmbed('Quest not found','That quest does not exist or is disabled.')],ephemeral:true});if(c.level<q.minLevel)return i.reply({embeds:[ui.warnEmbed('Level requirement',`This quest requires level ${q.minLevel}.`)],ephemeral:true});const p=sql.prepare('SELECT * FROM nexora_quest_progress WHERE guildId=? AND userId=? AND questId=?').get(i.guildId,i.user.id,q.questId);if(p?.claimedAt&&!q.repeatable)return i.reply({embeds:[ui.warnEmbed('Already claimed','This quest can only be claimed once.')],ephemeral:true});if(p?.claimedAt&&q.repeatable)sql.prepare('UPDATE nexora_quest_progress SET progress=0,startedAt=?,completedAt=NULL,claimedAt=NULL WHERE guildId=? AND userId=? AND questId=?').run(now(),i.guildId,i.user.id,q.questId);else sql.prepare('INSERT OR IGNORE INTO nexora_quest_progress(guildId,userId,questId,progress,startedAt) VALUES(?,?,?,?,?)').run(i.guildId,i.user.id,q.questId,0,now());return i.reply({embeds:[ui.okEmbed('Quest started',`**${q.name}**\n${q.description}\n\nTrack progress with \`/nexora quests\`.`)],ephemeral:true});}
   if(sub==='quest-claim') {const c=requireCharacter(i);if(!c)return;const q=sql.prepare('SELECT * FROM nexora_quests WHERE guildId=? AND questId=? AND enabled=1').get(i.guildId,slug(i.options.getString('quest_id',true)));if(!q)return i.reply({embeds:[ui.errorEmbed('Quest not found','That quest does not exist or is disabled.')],ephemeral:true});const tx=sql.transaction(()=>{const p=sql.prepare('SELECT * FROM nexora_quest_progress WHERE guildId=? AND userId=? AND questId=?').get(i.guildId,i.user.id,q.questId);if(!p||p.progress<q.goal)throw new Error('Objective is not complete yet.');if(p.claimedAt&&!q.repeatable)throw new Error('This reward has already been claimed.');const ref=`quest:${q.questId}:${q.repeatable?p.startedAt:'once'}`;const inserted=sql.prepare('INSERT OR IGNORE INTO nexora_ledger(guildId,userId,action,currencyDelta,xpDelta,reference,createdAt) VALUES(?,?,?,?,?,?,?)').run(i.guildId,i.user.id,'quest_reward',q.rewardCoins,q.rewardXp,ref,now());if(!inserted.changes)throw new Error('This reward has already been processed.');sql.prepare('UPDATE nexora_characters SET coins=coins+?,updatedAt=? WHERE guildId=? AND userId=?').run(q.rewardCoins,now(),i.guildId,i.user.id);grantXp(i.guildId,i.user.id,q.rewardXp,s);sql.prepare('UPDATE nexora_quest_progress SET claimedAt=?,completedAt=COALESCE(completedAt,?) WHERE guildId=? AND userId=? AND questId=?').run(now(),now(),i.guildId,i.user.id,q.questId);});try{tx();}catch(e){return i.reply({embeds:[ui.warnEmbed('Cannot claim reward',e.message)],ephemeral:true});}return i.reply({embeds:[ui.okEmbed('Quest rewards claimed',`**${q.name}**\n+${q.rewardXp} XP\n+${s.currencySymbol}${q.rewardCoins}`)],ephemeral:true});}
   if(sub==='fight') {
@@ -6204,7 +6166,7 @@ async function resolveLogChannel(guild, cfg, category) {
 }
 async function sendLog(guild, category, eventKey, logEmbed, extra={}) {
   try {
-    if (!guild?.id) return false;
+    if (!guild?.id || guild.client?._aunxzIsGuildBlocked?.(guild)) return false;
     const cfg = getConfig(guild.id);
     if (!extra.force && !eventStatus(cfg,category,eventKey)) return false;
     if (skipped(guild.id,cfg,extra.channelId,extra.userId,extra.member)) return false;
@@ -6293,8 +6255,8 @@ function permissionDiff(before,after){
   if(unknownDisabled)disabled.push({name:`Unknown permission bits 0x${unknownDisabled.toString(16)}`,danger:false});
   return {enabled,disabled,unchangedCount:Math.max(0,Object.keys(perms).length-enabled.length-disabled.length)};
 }
-function formatPermissionItems(items){return items.map(p=>`${p.danger?'⚠️ ':''}• ${p.name}`).join('\n').slice(0,1000);}
-function permissionFields(diff){const out=[];if(diff.enabled.length)out.push({name:'✅ Enabled Permissions',value:formatPermissionItems(diff.enabled)});if(diff.disabled.length)out.push({name:'❌ Disabled Permissions',value:formatPermissionItems(diff.disabled)});return out;}
+function formatPermissionItems(items){return items.map(p=>`${p.danger?`${ui.emoji('AUNXZ_WARNING')} `:''}• ${p.name}`).join('\n').slice(0,1000);}
+function permissionFields(diff){const out=[];if(diff.enabled.length)out.push({name:`${ui.emoji('AUNXZ_SUCCESS')} Enabled Permissions`,value:formatPermissionItems(diff.enabled)});if(diff.disabled.length)out.push({name:`${ui.emoji('AUNXZ_ERROR')} Disabled Permissions`,value:formatPermissionItems(diff.disabled)});return out;}
 function textDiffChanged(oldText,newText){return String(oldText||'')!==String(newText||'');}
 async function logMessageDelete(message,bulk=false){
   const guild=message.guild;if(!guild)return;const cfg=getConfig(guild.id);const saved=cacheGet(guild.id,message.channelId,message.id);const content=cfg.contentCapture?(saved?.content||(!message.partial?String(message.content||''):'')):'';
@@ -6318,7 +6280,7 @@ function burstTrack(guild, type, target){
   const cfg=getConfig(guild.id), t=now(), key=guild.id;const items=(burstEvents.get(key)||[]).filter(x=>t-x.at<=Math.max(2,Math.min(60,cfg.security.windowSeconds||10)));items.push({at:t,type,target});burstEvents.set(key,items);
   const threshold=Math.max(3,Math.min(50,Number(cfg.security.burstThreshold)||5));if(items.length<threshold)return;
   const last=burstAlertAt.get(key)||0;if(t-last<(cfg.security.alertCooldownSeconds||30)*1000)return;burstAlertAt.set(key,t);
-  const types=[...new Set(items.map(x=>x.type))];const emb=embed(guild,'⚠️ Suspicious Change Burst','A high-rate cluster of server changes was observed. This is a signal for review, not proof of an attack.',[{name:'Events in window',value:String(items.length)},{name:'Window',value:`${cfg.security.windowSeconds||10} seconds`},{name:'Event types',value:types.join(', ').slice(0,900)},{name:'Sample targets',value:items.slice(-10).map(x=>`${x.type}: ${clip(x.target,80)}`).join('\n').slice(0,1000)}]);sendLog(guild,'security','securityBurst',emb).catch(()=>{});
+  const types=[...new Set(items.map(x=>x.type))];const emb=embed(guild,`${ui.emoji('AUNXZ_WARNING')} Suspicious Change Burst`,'A high-rate cluster of server changes was observed. This is a signal for review, not proof of an attack.',[{name:'Events in window',value:String(items.length)},{name:'Window',value:`${cfg.security.windowSeconds||10} seconds`},{name:'Event types',value:types.join(', ').slice(0,900)},{name:'Sample targets',value:items.slice(-10).map(x=>`${x.type}: ${clip(x.target,80)}`).join('\n').slice(0,1000)}]);sendLog(guild,'security','securityBurst',emb).catch(()=>{});
 }
 
 function moreSettingsEmbed(guildId){const c=getConfig(guildId);return embed({id:guildId,name:'AunXz'},'Logging • Privacy & Advanced Settings','Configure evidence retention, capture policy, invite tracking, ignored entities and security burst thresholds. Changes save to this guild immediately.',[
@@ -6350,7 +6312,7 @@ function openLogModal(i,kind){
   else {modal.setCustomId('logv2:modal:security').setTitle('Security Alert Thresholds');add('threshold','Burst threshold (3–50)',c.security.burstThreshold,TextInputStyle.Short,2,true);add('window','Window seconds (2–60)',c.security.windowSeconds,TextInputStyle.Short,2,true);add('cooldown','Alert cooldown seconds (5–600)',c.security.alertCooldownSeconds,TextInputStyle.Short,3,true);}
   return i.showModal(modal);
 }
-function dashboardEmbed(guildId){const cfg=getConfig(guildId);const enabledCats=Object.keys(CATEGORIES).filter(k=>cfg.categories[k]!==false).length;const enabledEvents=Object.values(CATEGORIES).flatMap(c=>c.events).filter(([k])=>cfg.events[k]!==false).length;const destinations=Object.values(cfg.channels||{}).filter(Boolean).length+(cfg.sharedChannelId?1:0);const cats=Object.entries(CATEGORIES).map(([key,v])=>`${cfg.categories[key]===false?'🔴':'🟢'} **${v.label}:** ${cfg.channels?.[key]?`<#${cfg.channels[key]}>`:'No channel'}`).join('\n');return new EmbedBuilder().setColor(0x8B5CF6).setTitle('AunXz • Logging Control Center').setDescription(`**System:** ${cfg.enabled?'Enabled':'Disabled'}\n**Categories enabled:** ${enabledCats}/${Object.keys(CATEGORIES).length}\n**Individual event types enabled:** ${enabledEvents}\n**Configured channels:** ${destinations}\n**Message evidence:** ${cfg.contentCapture?'Enabled':'Disabled'} • retention ${cfg.retentionDays} day(s)\n**Attribution:** strict audit-log matching; unknown when ambiguous\n**Security alerts:** threshold ${cfg.security.burstThreshold} events / ${cfg.security.windowSeconds}s\n\n${cats}`).setFooter({text:'Changes save immediately • Discord attribution may be unavailable'}).setTimestamp();}
+function dashboardEmbed(guildId){const cfg=getConfig(guildId);const enabledCats=Object.keys(CATEGORIES).filter(k=>cfg.categories[k]!==false).length;const enabledEvents=Object.values(CATEGORIES).flatMap(c=>c.events).filter(([k])=>cfg.events[k]!==false).length;const destinations=Object.values(cfg.channels||{}).filter(Boolean).length+(cfg.sharedChannelId?1:0);const cats=Object.entries(CATEGORIES).map(([key,v])=>`${cfg.categories[key]===false?ui.emoji('AUNXZ_DISABLED'):ui.emoji('AUNXZ_ENABLED')} **${v.label}:** ${cfg.channels?.[key]?`<#${cfg.channels[key]}>`:'No channel'}`).join('\n');return new EmbedBuilder().setColor(0x8B5CF6).setTitle('AunXz • Logging Control Center').setDescription(`**System:** ${cfg.enabled?'Enabled':'Disabled'}\n**Categories enabled:** ${enabledCats}/${Object.keys(CATEGORIES).length}\n**Individual event types enabled:** ${enabledEvents}\n**Configured channels:** ${destinations}\n**Message evidence:** ${cfg.contentCapture?'Enabled':'Disabled'} • retention ${cfg.retentionDays} day(s)\n**Attribution:** strict audit-log matching; unknown when ambiguous\n**Security alerts:** threshold ${cfg.security.burstThreshold} events / ${cfg.security.windowSeconds}s\n\n${cats}`).setFooter({text:'Changes save immediately • Discord attribution may be unavailable'}).setTimestamp();}
 function currentCategory(session){return session.category&&CATEGORIES[session.category]?session.category:'messages';}
 function setupRows(session){const cfg=getConfig(session.guildId), cat=currentCategory(session), meta=CATEGORIES[cat];const options=Object.entries(CATEGORIES).map(([value,v])=>({label:v.label,value,description:`${cfg.categories[value]===false?'Disabled':'Enabled'} • ${cfg.channels?.[value]?'channel set':'no channel set'}`}));const eventOptions=meta.events.map(([value,label,defaultOn])=>({label:`${cfg.events[value]===false?'OFF':'ON'} • ${label}`.slice(0,100),value,description:`Toggle ${label.toLowerCase()} (default ${defaultOn?'on':'off'})`}));const rows=[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('logv2:category').setPlaceholder(`Category: ${meta.label}`).addOptions(options)),new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId('logv2:event').setPlaceholder('Toggle an event in this category').addOptions(eventOptions)),new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId('logv2:channel').setPlaceholder(`Set ${meta.label} log channel`).setChannelTypes(ChannelType.GuildText,ChannelType.GuildAnnouncement))];rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('logv2:system').setLabel(cfg.enabled?'Disable system':'Enable system').setStyle(cfg.enabled?ButtonStyle.Danger:ButtonStyle.Success),new ButtonBuilder().setCustomId('logv2:category-toggle').setLabel(cfg.categories[cat]===false?'Enable category':'Disable category').setStyle(cfg.categories[cat]===false?ButtonStyle.Success:ButtonStyle.Secondary),new ButtonBuilder().setCustomId('logv2:enable-all').setLabel('Enable all').setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId('logv2:disable-all').setLabel('Disable all').setStyle(ButtonStyle.Secondary)));rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId('logv2:test').setLabel('Test logging').setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId('logv2:shared-open').setLabel('Set shared channel').setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId('logv2:more').setLabel('More Settings').setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId('logv2:refresh').setLabel('Refresh').setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId('logv2:reset').setLabel('Reset').setStyle(ButtonStyle.Danger)));return rows;}
 const command={data:new SlashCommandBuilder().setName('logsetup').setDescription('Open the full customizable logging dashboard.').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),async execute(i){if(!i.guild)return i.reply({content:'Use /logsetup inside a server.',ephemeral:true});if(!isAdmin(i))return i.reply(adminError());const key=`${i.guildId}:${i.user.id}`;sessions.set(key,{guildId:i.guildId,userId:i.user.id,category:'messages',expiresAt:now()+15*60*1000});return i.reply({embeds:[dashboardEmbed(i.guildId)],components:setupRows(sessions.get(key)),ephemeral:true});}};
@@ -6394,8 +6356,8 @@ async function handleInteraction(i,client){if(!i.customId?.startsWith('logv2:'))
 
 function addFieldIf(fields,name,value,inline=false){fields.push({name,value:clip(value,1024),inline});}
 async function attach(client){if(attached.has(client))return;attached.add(client);
-  client.once('ready',()=>{for(const g of client.guilds.cache.values()){const cfg=getConfig(g.id);if(cfg.inviteTracking&&cfg.enabled&&cfg.categories.invites!==false&&(cfg.channels.invites||cfg.sharedChannelId))refreshInvites(g).catch(()=>{});if(eventStatus(cfg,'bot','botReady'))sendLog(g,'bot','botReady',embed(g,'AunXz Online','The bot has connected to Discord.')).catch(()=>{});}});
-  client.on('messageCreate',m=>{if(!m.guild)return;try{cacheSet(m);}catch(e){console.warn('[logging] message cache error:',e?.message||e);}if(m.author?.bot)return;const cfg=getConfig(m.guild.id);if(!cfg.events.messageCreate||!eventStatus(cfg,'messages','messageCreate'))return;const fields=[{name:'Author',value:`${clip(m.member?.displayName||m.author.tag,100)} (<@${m.author.id}>)`},{name:'Channel',value:`<#${m.channelId}>`},{name:'Content',value:contentText(cfg.contentCapture?m.content:'[content capture disabled]')},{name:'Attachments',value:attachmentText(attachmentData(m))},{name:'Message',value:`[Jump to message](${m.url})`}];sendLog(m.guild,'messages','messageCreate',embed(m.guild,'Message Created',`A message was posted in <#${m.channelId}>.`,fields),{channelId:m.channelId,userId:m.author.id,member:m.member}).catch(()=>{});});
+  client.once('ready',()=>{for(const g of client.guilds.cache.values()){if(client._aunxzIsGuildBlocked?.(g))continue;const cfg=getConfig(g.id);if(cfg.inviteTracking&&cfg.enabled&&cfg.categories.invites!==false&&(cfg.channels.invites||cfg.sharedChannelId))refreshInvites(g).catch(()=>{});if(eventStatus(cfg,'bot','botReady'))sendLog(g,'bot','botReady',embed(g,'AunXz Online','The bot has connected to Discord.')).catch(()=>{});}});
+  client.on('messageCreate',m=>{if(!m.guild||client._aunxzIsGuildBlocked?.(m.guild))return;try{cacheSet(m);}catch(e){console.warn('[logging] message cache error:',e?.message||e);}if(m.author?.bot)return;const cfg=getConfig(m.guild.id);if(!cfg.events.messageCreate||!eventStatus(cfg,'messages','messageCreate'))return;const fields=[{name:'Author',value:`${clip(m.member?.displayName||m.author.tag,100)} (<@${m.author.id}>)`},{name:'Channel',value:`<#${m.channelId}>`},{name:'Content',value:contentText(cfg.contentCapture?m.content:'[content capture disabled]')},{name:'Attachments',value:attachmentText(attachmentData(m))},{name:'Message',value:`[Jump to message](${m.url})`}];sendLog(m.guild,'messages','messageCreate',embed(m.guild,'Message Created',`A message was posted in <#${m.channelId}>.`,fields),{channelId:m.channelId,userId:m.author.id,member:m.member}).catch(()=>{});});
   client.on('messageUpdate',async(oldM,newM)=>{
     if(!newM.guild)return;
     const cfg=getConfig(newM.guild.id);
@@ -6441,7 +6403,7 @@ async function attach(client){if(attached.has(client))return;attached.add(client
   client.on('messageReactionAdd',(r,u)=>reactionLog(r,u,'reactionAdd').catch(()=>{}));client.on('messageReactionRemove',(r,u)=>reactionLog(r,u,'reactionRemove').catch(()=>{}));
   client.on('guildMemberAdd',async member=>{const guild=member.guild;let invite={code:null,inviterId:null,confidence:'Unknown'};const cfg=getConfig(guild.id);if(cfg.inviteTracking)invite=await inviteForJoin(member).catch(()=>invite);else sql.prepare('INSERT OR REPLACE INTO log_v2_join_history(guildId,userId,joinedAt,inviteCode,inviterId,confidence) VALUES(?,?,?,?,?,?)').run(guild.id,member.id,now(),null,null,'Disabled');const age=Math.max(0,Math.floor((now()-member.user.createdTimestamp)/86400000));const fields=[{name:'Member',value:`${member.user.tag} (<@${member.id}>)\nID: \`${member.id}\``},{name:'Account created',value:`${fmtTime(member.user.createdTimestamp)} • ${age} day(s) old`},{name:'Joined',value:fmtTime(member.joinedTimestamp||now())},{name:'Member count',value:String(guild.memberCount||'Unknown')},{name:'Invite attribution',value:invite.code?`Code \`${invite.code}\` • inviter <@${invite.inviterId||'unknown'}>\n${invite.confidence}`:invite.confidence}];await sendLog(guild,'members','memberJoin',embed(guild,member.user.bot?'Bot Joined':'Member Joined',`${member} joined **${guild.name}**.`,fields),{userId:member.id,member});});
   client.on('guildMemberRemove',async member=>{const guild=member.guild;const actor=await attribute(guild,AuditLogEvent.MemberKick,member.id,now());const wasKicked=!!actor.actor;const fields=[{name:'Member',value:`${member.user?.tag||member.id} (\`${member.id}\`)`},{name:'Joined',value:fmtTime(member.joinedTimestamp)},{name:'Departure detected',value:fmtTime(now())},{name:'Roles held',value:member.roles?.cache?.filter(r=>r.id!==guild.id).map(r=>`• ${r.name} (\`${r.id}\`)`).join('\n').slice(0,1000)||'Role cache unavailable'},...attributionFields(wasKicked?actor:{actor:null,confidence:'Unknown',source:'A departure alone does not prove a kick'})];await sendLog(guild,'members','memberLeave',embed(guild,wasKicked?'Member Kicked':'Member Left',`${member.user?.tag||member.id} left **${guild.name}**.`,fields),{userId:member.id});if(wasKicked)await sendLog(guild,'moderation','moderationKick',embed(guild,'Member Kicked',`<@${member.id}> was kicked.`,attributionFields(actor)),{userId:member.id});});
-  client.on('guildMemberUpdate',async(oldM,newM)=>{const guild=newM.guild;const oldRoles=new Set(oldM.roles.cache.keys()),newRoles=new Set(newM.roles.cache.keys());const added=[...newRoles].filter(x=>!oldRoles.has(x)&&x!==guild.id),removed=[...oldRoles].filter(x=>!newRoles.has(x)&&x!==guild.id);const changed=[];if(oldM.nickname!==newM.nickname)changed.push({name:'Nickname',value:`${clip(oldM.nickname||oldM.user.username,100)} → ${clip(newM.nickname||newM.user.username,100)}`});if(oldM.communicationDisabledUntilTimestamp!==newM.communicationDisabledUntilTimestamp)changed.push({name:'Timeout',value:`${fmtTime(oldM.communicationDisabledUntilTimestamp)} → ${fmtTime(newM.communicationDisabledUntilTimestamp)}`});if(changed.length)await sendLog(guild,'members','memberUpdate',embed(guild,'Member Updated',`${newM.user.tag} (<@${newM.id}>) changed.`,changed),{userId:newM.id,member:newM});if(added.length){const actor=await attribute(guild,AuditLogEvent.MemberRoleUpdate,newM.id,now());await sendLog(guild,'members','memberRoleAdd',embed(guild,'Member Roles Added',`${newM.user.tag} (<@${newM.id}>) gained roles.`,[{name:'Roles Added',value:added.map(id=>`✅ <@&${id}> — \`${id}\``).join('\n').slice(0,1000)},...attributionFields(actor)]),{userId:newM.id,member:newM});}if(removed.length){const actor=await attribute(guild,AuditLogEvent.MemberRoleUpdate,newM.id,now());await sendLog(guild,'members','memberRoleRemove',embed(guild,'Member Roles Removed',`${newM.user.tag} (<@${newM.id}>) lost roles.`,[{name:'Roles Removed',value:removed.map(id=>`❌ <@&${id}> — \`${id}\``).join('\n').slice(0,1000)},...attributionFields(actor)]),{userId:newM.id,member:newM});}if(oldM.communicationDisabledUntilTimestamp!==newM.communicationDisabledUntilTimestamp)await sendLog(guild,'moderation','moderationTimeout',embed(guild,'Member Timeout Changed',`${newM.user.tag} (<@${newM.id}>) timeout status changed.`,[{name:'Before',value:fmtTime(oldM.communicationDisabledUntilTimestamp)},{name:'After',value:fmtTime(newM.communicationDisabledUntilTimestamp)}]),{userId:newM.id,member:newM});});
+  client.on('guildMemberUpdate',async(oldM,newM)=>{const guild=newM.guild;const oldRoles=new Set(oldM.roles.cache.keys()),newRoles=new Set(newM.roles.cache.keys());const added=[...newRoles].filter(x=>!oldRoles.has(x)&&x!==guild.id),removed=[...oldRoles].filter(x=>!newRoles.has(x)&&x!==guild.id);const changed=[];if(oldM.nickname!==newM.nickname)changed.push({name:'Nickname',value:`${clip(oldM.nickname||oldM.user.username,100)} → ${clip(newM.nickname||newM.user.username,100)}`});if(oldM.communicationDisabledUntilTimestamp!==newM.communicationDisabledUntilTimestamp)changed.push({name:'Timeout',value:`${fmtTime(oldM.communicationDisabledUntilTimestamp)} → ${fmtTime(newM.communicationDisabledUntilTimestamp)}`});if(changed.length)await sendLog(guild,'members','memberUpdate',embed(guild,'Member Updated',`${newM.user.tag} (<@${newM.id}>) changed.`,changed),{userId:newM.id,member:newM});if(added.length){const actor=await attribute(guild,AuditLogEvent.MemberRoleUpdate,newM.id,now());await sendLog(guild,'members','memberRoleAdd',embed(guild,'Member Roles Added',`${newM.user.tag} (<@${newM.id}>) gained roles.`,[{name:'Roles Added',value:added.map(id=>`${ui.emoji('AUNXZ_SUCCESS')} <@&${id}> — \`${id}\``).join('\n').slice(0,1000)},...attributionFields(actor)]),{userId:newM.id,member:newM});}if(removed.length){const actor=await attribute(guild,AuditLogEvent.MemberRoleUpdate,newM.id,now());await sendLog(guild,'members','memberRoleRemove',embed(guild,'Member Roles Removed',`${newM.user.tag} (<@${newM.id}>) lost roles.`,[{name:'Roles Removed',value:removed.map(id=>`${ui.emoji('AUNXZ_ERROR')} <@&${id}> — \`${id}\``).join('\n').slice(0,1000)},...attributionFields(actor)]),{userId:newM.id,member:newM});}if(oldM.communicationDisabledUntilTimestamp!==newM.communicationDisabledUntilTimestamp)await sendLog(guild,'moderation','moderationTimeout',embed(guild,'Member Timeout Changed',`${newM.user.tag} (<@${newM.id}>) timeout status changed.`,[{name:'Before',value:fmtTime(oldM.communicationDisabledUntilTimestamp)},{name:'After',value:fmtTime(newM.communicationDisabledUntilTimestamp)}]),{userId:newM.id,member:newM});});
   client.on('guildBanAdd',async ban=>{const a=await attribute(ban.guild,AuditLogEvent.MemberBanAdd,ban.user.id,now());const fields=[{name:'Target',value:`${ban.user.tag} (\`${ban.user.id}\`)`},...attributionFields(a)];await sendLog(ban.guild,'members','memberBanAdd',embed(ban.guild,'Member Banned',`${ban.user.tag} was banned.`,fields),{userId:ban.user.id});await sendLog(ban.guild,'moderation','moderationBan',embed(ban.guild,'Ban Added',`${ban.user.tag} was banned.`,fields),{userId:ban.user.id});});
   client.on('guildBanRemove',async ban=>{const a=await attribute(ban.guild,AuditLogEvent.MemberBanRemove,ban.user.id,now());const fields=[{name:'Target',value:`${ban.user.tag} (\`${ban.user.id}\`)`},...attributionFields(a)];await sendLog(ban.guild,'members','memberBanRemove',embed(ban.guild,'Member Unbanned',`${ban.user.tag} was unbanned.`,fields),{userId:ban.user.id});await sendLog(ban.guild,'moderation','moderationBan',embed(ban.guild,'Ban Removed',`${ban.user.tag} was unbanned.`,fields),{userId:ban.user.id});});
   client.on('roleCreate',async role=>{const a=await attribute(role.guild,AuditLogEvent.RoleCreate,role.id,now());await sendLog(role.guild,'roles','roleCreate',embed(role.guild,'Role Created',`${role.toString()} (\`${role.id}\`) created.`,[{name:'Color',value:role.hexColor},{name:'Permissions',value:role.permissions.toArray().join(', ')||'None'},...attributionFields(a)]));burstTrack(role.guild,'roleCreate',role.name);if(role.permissions.has(PermissionFlagsBits.Administrator)||role.permissions.has(PermissionFlagsBits.ManageGuild))await sendLog(role.guild,'security','securityDangerousRole',embed(role.guild,'Dangerous Role Created',`${role} was created with elevated permissions.`,[{name:'Permissions',value:role.permissions.toArray().filter(p=>DANGEROUS.has(p)).join(', ')||'Elevated permission bit detected'},...attributionFields(a)]));});
@@ -6449,7 +6411,7 @@ async function attach(client){if(attached.has(client))return;attached.add(client
   client.on('roleUpdate',async(oldR,newR)=>{const guild=newR.guild;const diff=permissionDiff(oldR.permissions.bitfield,newR.permissions.bitfield);const other=[];for(const [key,label] of [['name','Name'],['hexColor','Color'],['hoist','Hoist'],['mentionable','Mentionable'],['position','Position']])if(oldR[key]!==newR[key])other.push({name:label,value:`${clip(oldR[key],100)} → ${clip(newR[key],100)}`});if(other.length)await sendLog(guild,'roles','roleUpdate',embed(guild,'Role Updated',`${newR} (\`${newR.id}\`) properties changed.`,other));if(diff.enabled.length||diff.disabled.length){const a=await attribute(guild,AuditLogEvent.RoleUpdate,newR.id,now());const fields=[...permissionFields(diff),{name:'Source',value:'Before/after role permission bitfields from Discord gateway update'},...attributionFields(a)];await sendLog(guild,'roles','rolePermissions',embed(guild,`Role Permission Changes — ${clip(newR.name,100)}`,`Role <@&${newR.id}> (\`${newR.id}\`) permissions changed.`,fields));if(diff.enabled.some(p=>p.danger))await sendLog(guild,'security','securityDangerousRole',embed(guild,'Dangerous Permission Granted',`Role <@&${newR.id}> received one or more elevated permissions.`,[...permissionFields(diff),...attributionFields(a)]));burstTrack(guild,'roleUpdate',newR.name);}});
   client.on('channelCreate',async ch=>{if(!ch.guild)return;const a=await attribute(ch.guild,AuditLogEvent.ChannelCreate,ch.id,now());await sendLog(ch.guild,'channels','channelCreate',embed(ch.guild,'Channel Created',`${ch} (\`${ch.id}\`) created.`,[{name:'Type',value:String(ch.type)},{name:'Category',value:ch.parent?`${ch.parent.name} (\`${ch.parentId}\`)`:'None'},...attributionFields(a)]));burstTrack(ch.guild,'channelCreate',ch.name);});
   client.on('channelDelete',async ch=>{if(!ch.guild)return;const a=await attribute(ch.guild,AuditLogEvent.ChannelDelete,ch.id,now());await sendLog(ch.guild,'channels','channelDelete',embed(ch.guild,'Channel Deleted',`**${clip(ch.name,100)}** (\`${ch.id}\`) deleted.`,[{name:'Type',value:String(ch.type)},{name:'Category before deletion',value:ch.parent?.name||'Unknown'},...attributionFields(a)]));burstTrack(ch.guild,'channelDelete',ch.name);});
-  client.on('channelUpdate',async(oldC,newC)=>{if(!newC.guild)return;const changes=[];for(const [k,label] of [['name','Name'],['topic','Topic'],['rateLimitPerUser','Slowmode'],['nsfw','NSFW'],['parentId','Category'],['bitrate','Bitrate'],['userLimit','User limit'],['rtcRegion','RTC region']])if(oldC[k]!==newC[k])changes.push({name:label,value:`${clip(oldC[k],400)} → ${clip(newC[k],400)}`});if(changes.length)await sendLog(newC.guild,'channels','channelUpdate',embed(newC.guild,'Channel Updated',`${newC} (\`${newC.id}\`) settings changed.`,changes));const before=oldC.permissionOverwrites?.cache,after=newC.permissionOverwrites?.cache;if(before&&after){const ids=new Set([...before.keys(),...after.keys()]);for(const id of ids){const b=before.get(id),a=after.get(id);if(!b||!a){const o=a||b;changes.push({name:'Overwrite',value:`${a?'Created':'Deleted'} explicit overwrite for ${o.type===0?`role <@&${id}>`:`member <@${id}>`} (\`${id}\`)`});continue;}const ba=BigInt(b.allow.bitfield),aa=BigInt(a.allow.bitfield),bd=BigInt(b.deny.bitfield),ad=BigInt(a.deny.bitfield);if(ba===aa&&bd===ad)continue;const adiff=permissionDiff(ba,aa),ddiff=permissionDiff(bd,ad);const allowed=adiff.enabled.map(p=>`✅ ${p.name}`).concat(adiff.disabled.map(p=>`❌ removed allow: ${p.name}`));const denied=ddiff.enabled.map(p=>`⛔ ${p.name}`).concat(ddiff.disabled.map(p=>`❌ removed deny: ${p.name}`));await sendLog(newC.guild,'roles','channelOverwriteUpdate',embed(newC.guild,'Channel Permission Overwrite Changed',`Channel ${newC} • target ${a.type===0?`role <@&${id}>`:`member <@${id}>`} (\`${id}\`). Only explicit overwrites are shown; inherited role/category permissions are not represented.`,[{name:'Explicit allow changes',value:allowed.join('\n').slice(0,1000)||'No allow bit changed'},{name:'Explicit deny changes',value:denied.join('\n').slice(0,1000)||'No deny bit changed'}]));}}});
+  client.on('channelUpdate',async(oldC,newC)=>{if(!newC.guild)return;const changes=[];for(const [k,label] of [['name','Name'],['topic','Topic'],['rateLimitPerUser','Slowmode'],['nsfw','NSFW'],['parentId','Category'],['bitrate','Bitrate'],['userLimit','User limit'],['rtcRegion','RTC region']])if(oldC[k]!==newC[k])changes.push({name:label,value:`${clip(oldC[k],400)} → ${clip(newC[k],400)}`});if(changes.length)await sendLog(newC.guild,'channels','channelUpdate',embed(newC.guild,'Channel Updated',`${newC} (\`${newC.id}\`) settings changed.`,changes));const before=oldC.permissionOverwrites?.cache,after=newC.permissionOverwrites?.cache;if(before&&after){const ids=new Set([...before.keys(),...after.keys()]);for(const id of ids){const b=before.get(id),a=after.get(id);if(!b||!a){const o=a||b;changes.push({name:'Overwrite',value:`${a?'Created':'Deleted'} explicit overwrite for ${o.type===0?`role <@&${id}>`:`member <@${id}>`} (\`${id}\`)`});continue;}const ba=BigInt(b.allow.bitfield),aa=BigInt(a.allow.bitfield),bd=BigInt(b.deny.bitfield),ad=BigInt(a.deny.bitfield);if(ba===aa&&bd===ad)continue;const adiff=permissionDiff(ba,aa),ddiff=permissionDiff(bd,ad);const allowed=adiff.enabled.map(p=>`${ui.emoji('AUNXZ_SUCCESS')} ${p.name}`).concat(adiff.disabled.map(p=>`${ui.emoji('AUNXZ_ERROR')} removed allow: ${p.name}`));const denied=ddiff.enabled.map(p=>`${ui.emoji('AUNXZ_BLOCKED')} ${p.name}`).concat(ddiff.disabled.map(p=>`${ui.emoji('AUNXZ_ERROR')} removed deny: ${p.name}`));await sendLog(newC.guild,'roles','channelOverwriteUpdate',embed(newC.guild,'Channel Permission Overwrite Changed',`Channel ${newC} • target ${a.type===0?`role <@&${id}>`:`member <@${id}>`} (\`${id}\`). Only explicit overwrites are shown; inherited role/category permissions are not represented.`,[{name:'Explicit allow changes',value:allowed.join('\n').slice(0,1000)||'No allow bit changed'},{name:'Explicit deny changes',value:denied.join('\n').slice(0,1000)||'No deny bit changed'}]));}}});
   client.on('guildUpdate',async(oldG,newG)=>{const fields=[];for(const [k,label] of [['name','Name'],['verificationLevel','Verification level'],['defaultMessageNotifications','Default notifications'],['explicitContentFilter','Explicit content filter'],['afkTimeout','AFK timeout'],['afkChannelId','AFK channel'],['systemChannelId','System channel'],['rulesChannelId','Rules channel'],['publicUpdatesChannelId','Updates channel'],['vanityURLCode','Vanity URL']])if(oldG[k]!==newG[k])fields.push({name:label,value:`${clip(oldG[k],200)} → ${clip(newG[k],200)}`});if(fields.length)await sendLog(newG,'server','guildUpdate',embed(newG,'Server Settings Updated','Observable guild settings changed.',fields));});
   client.on('inviteCreate',async inv=>{if(!inv.guild)return;const map=inviteCache.get(inv.guild.id)||new Map();map.set(inv.code,{uses:inv.uses||0,inviterId:inv.inviter?.id||null,expiresTimestamp:inv.expiresTimestamp||null});inviteCache.set(inv.guild.id,map);rememberInvite(inv.guild.id,inv);await sendLog(inv.guild,'invites','inviteCreate',embed(inv.guild,'Invite Created',`Invite \`${inv.code}\` created.`,[{name:'Channel',value:inv.channel?`<#${inv.channel.id}>`:'Unknown'},{name:'Inviter',value:inv.inviter?`${inv.inviter.tag} (<@${inv.inviter.id}>)`:'Unknown'},{name:'Max uses',value:String(inv.maxUses||'Unlimited')},{name:'Expires',value:fmtTime(inv.expiresTimestamp)}]));});
   client.on('inviteDelete',async inv=>{if(!inv.guild)return;inviteCache.get(inv.guild.id)?.delete(inv.code);await sendLog(inv.guild,'invites','inviteDelete',embed(inv.guild,'Invite Deleted',`Invite \`${inv.code}\` was deleted or expired.`,[{name:'Channel',value:inv.channel?`<#${inv.channel.id}>`:'Unknown'},{name:'Original inviter',value:inv.inviter?`<@${inv.inviter.id}>`:'Unknown'}]));});
@@ -6493,9 +6455,48 @@ const templateMod = require('./template');
 const nexoraMod = require('./nexora');
 const embedSystem = require('./embedsystem');
 const loggingMod = require('./logging');
+const { EmojiRegistryService } = require('./lib/emojiRegistry');
+const { MembershipService } = require('./lib/membership');
+const { GlobalBlacklistService } = require('./lib/blacklist');
+const { ServersDashboardService } = require('./lib/servers');
+const { createOwnerControlRouter } = require('./lib/ownerControlRouter');
+const v2ui = require('./lib/v2ui');
+const emojiRegistry = new EmojiRegistryService(db.db, {
+    rootDir: __dirname,
+    auditFn: e => { try { db.logOwnerAudit(e?.userId || 'system', e?.command || 'emoji', e?.args || '', e?.guildId || null); } catch {} }
+});
+ui.attachEmojiRegistry(emojiRegistry);
+const membershipService = new MembershipService(db.db, {
+    emojiFn: k => ui.emoji(k),
+    componentEmojiFn: (k, c) => ui.componentEmoji(k, c),
+    auditFn: e => { try { db.logOwnerAudit(e?.userId || 'system', e?.command || 'membership', e?.args || '', e?.guildId || null); } catch {} },
+    ownerConfigGetter: () => db.getOwnerConfig()
+});
+const blacklistService = new GlobalBlacklistService(db.db, {
+    emojiFn: k => ui.emoji(k),
+    componentEmojiFn: (k, c) => ui.componentEmoji(k, c),
+    auditFn: e => { try { db.logOwnerAudit(e?.userId || 'system', e?.command || 'blacklist', e?.args || '', e?.guildId || null); } catch {} },
+    ownerConfigGetter: () => db.getOwnerConfig(),
+    isOwnerFn: id => ownerTools.isOwner(id)
+});
+db.attachServices({ emojiRegistry, membershipService, blacklistService });
+const serversService = new ServersDashboardService(db.db, {
+    membershipService,
+    blacklistService,
+    emojiFn: k => ui.emoji(k),
+    auditFn: e => { try { db.logOwnerAudit(e?.userId || 'system', e?.command || 'servers', e?.args || '', e?.guildId || null); } catch {} }
+});
+const ownerControlRouter = createOwnerControlRouter({
+    db: db.db,
+    isOwner: id => ownerTools.isOwner(id),
+    membershipService,
+    blacklistService,
+    serversService,
+    emojiRegistry
+});
 const legacyLogSetupIndex = commands.findIndex(c => c?.data?.name === 'logsetup');
 if (legacyLogSetupIndex >= 0) commands.splice(legacyLogSetupIndex, 1);
-commands.push(...nexoraMod.commands, loggingMod.command);
+commands.push(...nexoraMod.commands, loggingMod.command, ...ownerControlRouter.commands);
 v2patch.apply();
 const applicationSessions = new Map();
 const birthdayWishesSent = new Set();
@@ -6539,7 +6540,7 @@ function requiredLogChannelType(eventKey) {
 }
 async function sendGuildAuditLog(guild, type, eventKey, title, description, detailFields = [], files = []) {
     try {
-        if (!guild?.id || !eventIsEnabled(db.getConfig(guild.id).logs || {}, eventKey)) return false;
+        if (!guild?.id || isGlobalBlacklistedGuild(guild) || !eventIsEnabled(db.getConfig(guild.id).logs || {}, eventKey)) return false;
         const cfg = db.getConfig(guild.id).logs || {};
         const key = type || requiredLogChannelType(eventKey);
         const channelId = cfg[key] || null;
@@ -6724,22 +6725,15 @@ async function logMessageUpdate(oldMessage, newMessage) {
 }
 
 function isGlobalBlacklistedGuild(guild) {
-    if (!guild?.ownerId)
-        return false;
-    try {
-        return db.getGlobalBlacklist().includes(String(guild.ownerId));
-    }
-    catch {
-        return false;
-    }
+    return blacklistService.isGuildBlocked(guild);
+}
+function isGlobalBlacklistedUser(userId) {
+    return blacklistService.isUserBlacklisted(userId);
 }
 function consumeCommandCooldown(interaction) {
     const guildId = interaction.guildId || 'dm';
-    if (guildId !== 'dm') {
-        const membership = db.membership(guildId);
-        if (membership && Number(membership.expiresAt) > Date.now())
-            return 0;
-    }
+    if (guildId !== 'dm' && membershipService.hasActiveMembership(guildId))
+        return 0;
     const userId = interaction.user?.id || interaction.member?.id || 'unknown';
     const key = `${guildId}:${userId}`;
     const now = Date.now();
@@ -6771,6 +6765,7 @@ let client = new Client({
     ],
     partials: [Partials.Channel, Partials.Message, Partials.GuildMember, Partials.Reaction, Partials.User]
 });
+client._aunxzIsGuildBlocked = guild => isGlobalBlacklistedGuild(guild);
 loggingMod.attach(client).catch(err => console.error('[logging] attach failed:', err));
 function ownerLogChannelId(type) {
     const cfg = db.getOwnerConfig();
@@ -6814,8 +6809,8 @@ async function publishOwnerDashboard() {
     if (!channel?.isTextBased())
         return;
     const ownerCommands = commands.filter(c => c.ownerOnly).map(c => `• **/${c.data.name}**`).join('\n') || 'No owner commands registered.';
-    const embed = ui.base(`${ui.emoji('owner')} AunXz Owner Control Center`)
-        .setDescription(`**Owner-only commands**\n${ownerCommands}\n\n**Global controls**\\n• Configure logs with **/ownerlogsetup**\n• Manage memberships with **/ms**\n• Manage embed text/emojis with **/em** and **/emoji**\n\nThis channel is controlled by your environment configuration.`);
+    const embed = ui.base(`${ui.emoji('AUNXZ_OWNER')} AunXz Owner Control Center`)
+        .setDescription(`**Owner-only commands**\n${ownerCommands}\n\n**Global controls**\n• Configure logs with **/ownerlogsetup**\n• Manage server memberships with **/membership**\n• Manage global blacklist with **/blacklist**\n• Manage servers with **/servers**\n• Manage emojis & embed text with **/emoji** and **/em**\n\nThis channel is controlled by your environment configuration.`);
     const existingId = db.getOwnerConfig().dashboardMessageId;
     if (existingId) {
         const old = await channel.messages.fetch(existingId).catch(() => null);
@@ -6845,6 +6840,8 @@ async function registerCommands() {
 }
 async function finishGiveaways() {
     for (const guild of client.guilds.cache.values()) {
+        if (isGlobalBlacklistedGuild(guild))
+            continue;
         for (const g of db.listGiveaways(guild.id, 50)) {
             if (g.status !== 'active' || Date.now() < g.endsAt)
                 continue;
@@ -6875,6 +6872,17 @@ client.once('ready', async () => {
     ownerTools.init({ commands, aliases: TEXT_ALIASES });
     auditCommands();
     try {
+        const scanReport = emojiRegistry.syncFromRepository(__dirname);
+        const integrity = emojiRegistry.verifyIntegrity(__dirname);
+        if (!integrity.ok) {
+            console.warn(`[EmojiRegistry] Integrity issues: ${integrity.missingKeys.length} missing keys, ${integrity.invalidValues.length} invalid values, ${integrity.hardcodedLiterals.length} hardcoded literals.`);
+        } else {
+            console.log(`[EmojiRegistry] Synced ${scanReport.totalEntries} entries across ${scanReport.scannedFiles.length} file(s).`);
+        }
+    } catch (e) {
+        console.warn('[EmojiRegistry] Startup sync failed:', e?.message || e);
+    }
+    try {
         sys.logVoiceDependencies();
     }
     catch (e) {
@@ -6889,9 +6897,11 @@ client.once('ready', async () => {
     catch (e) {
         await logOwnerError(e, 'Slash command registration');
     }
+    membershipService.runExpiryTick({ client }).catch(e => console.warn('[Membership] Initial expiry tick failed:', e?.message || e));
+    setInterval(() => membershipService.runExpiryTick({ client }).catch(e => console.warn('[Membership] Expiry tick failed:', e?.message || e)), 60_000).unref();
     await publishOwnerDashboard().catch(e => logOwnerError(e, 'Owner dashboard'));
     sys.vmSweep(client).catch(e => console.warn('[VoiceMaster] startup sweep failed:', e.message));
-    await sendOwnerLog('online', ui.okEmbed(`${ui.emoji('online')} AunXz Online`, `AunXz is online as **${client.user.tag}**.\n**Guilds:** ${client.guilds.cache.size}\n**Ping:** ${client.ws.ping}ms`));
+    await sendOwnerLog('online', ui.okEmbed(`${ui.emoji('AUNXZ_ENABLED')} AunXz Online`, `AunXz is online as **${client.user.tag}**.\n**Guilds:** ${client.guilds.cache.size}\n**Ping:** ${client.ws.ping}ms`));
 });
 process.on('uncaughtException', err => { logOwnerError(err, 'uncaughtException').catch(() => { }); });
 process.on('unhandledRejection', err => { logOwnerError(err, 'unhandledRejection').catch(() => { }); });
@@ -7242,8 +7252,7 @@ function normalizeCommandName(name) {
     return TEXT_ALIASES.get(key) || key;
 }
 async function handlePrefixCommand(message) {
-    if (isGlobalBlacklistedGuild(message.guild))
-        return true;
+    const blocked = isGlobalBlacklistedGuild(message.guild);
     const cfg = db.getConfig(message.guild.id);
     const prefix = cfg.prefix || '!';
     let content = message.content.trim();
@@ -7254,6 +7263,12 @@ async function handlePrefixCommand(message) {
     else if (mention.test(content)) {
         content = content.replace(mention, '').trim();
         isTextCommand = true;
+    }
+    if (blocked && !ownerTools.isOwner(message.author.id)) {
+        if (isTextCommand) {
+            await message.reply(blacklistService.buildBlockedServerPayload(blacklistService.getGuildBlockEntry(message.guild))).catch(() => { });
+        }
+        return true;
     }
     if (!isTextCommand)
         return false;
@@ -7266,10 +7281,6 @@ async function handlePrefixCommand(message) {
     const cmd = ownerCmd || commands.find(c => c.data.name === cmdName);
     if (!cmd)
         return false;
-    if (cfg.blacklist.includes(message.author.id)) {
-        message.reply({ embeds: [ui.errorEmbed('Blacklisted', 'You are blocked from using this bot.')] }).catch(() => { });
-        return true;
-    }
     const json = cmd.data.toJSON();
     const fake = buildFakeInteraction(message, json, tokens);
     if (!fake) {
@@ -7294,21 +7305,26 @@ function startInteractionWatchdog(interaction) {
 client.on('interactionCreate', async (interaction) => {
     const stopInteractionWatchdog = startInteractionWatchdog(interaction);
     try {
-        if (interaction.guild && isGlobalBlacklistedGuild(interaction.guild)) {
-            if (interaction.isAutocomplete())
+        const ownerAllowedInBlocked = ownerTools.isOwner(interaction.user?.id) && (
+            (interaction.isChatInputCommand?.() && ['membership', 'blacklist', 'servers', 'emoji', ...commands.filter(c => c.ownerOnly).map(c => c.data.name)].includes(interaction.commandName)) ||
+            (interaction.isAutocomplete?.() && ['membership', 'emoji'].includes(interaction.commandName)) ||
+            (interaction.customId && /^(axms:|axbl:|axsrv:|axem:|own-)/.test(interaction.customId))
+        );
+        if (!ownerAllowedInBlocked && ((interaction.guild && isGlobalBlacklistedGuild(interaction.guild)) || (!interaction.guild && isGlobalBlacklistedUser(interaction.user?.id)))) {
+            if (interaction.isAutocomplete?.())
                 return interaction.respond([]).catch(() => { });
-            if (interaction.isMessageComponent?.())
-                return interaction.deferUpdate().catch(() => { });
-            if (interaction.isRepliable?.()) {
-                await interaction.deferReply({ ephemeral: true }).catch(() => { });
-                return interaction.deleteReply().catch(() => { });
-            }
+            const entry = interaction.guild
+                ? blacklistService.getGuildBlockEntry(interaction.guild)
+                : blacklistService.getActiveEntry(interaction.user?.id);
+            await v2ui.safeRespond(interaction, blacklistService.buildBlockedServerPayload(entry, { isDm: !interaction.guild }));
             return;
         }
         helpers.touchPanel(interaction.message?.id);
         if (await helpers.handlePaginationButton(interaction))
             return;
         if (interaction.customId && !interaction.isChatInputCommand?.() && !interaction.isAutocomplete?.()) {
+            if (await ownerControlRouter.handleInteraction(interaction))
+                return;
             if (await nexoraMod.handleInteraction(interaction))
                 return;
             if (await require('./bridge/wizard').handleInteraction(interaction))
@@ -7338,6 +7354,8 @@ client.on('interactionCreate', async (interaction) => {
             return await handleDangerousConfirmation(interaction);
         }
         if (interaction.isAutocomplete()) {
+            if (await ownerControlRouter.handleAutocomplete(interaction))
+                return;
             if (await embedSystem.handleAutocomplete(interaction))
                 return;
             if (interaction.commandName === 'em') {
@@ -7347,26 +7365,11 @@ client.on('interactionCreate', async (interaction) => {
             }
             return interaction.respond([]);
         }
-        if (interaction.isButton() && interaction.customId.startsWith('emoji:list:')) {
-            if (!isOwner(interaction.user.id))
-                return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
-            const page = Number(interaction.customId.split(':')[3]) || 1;
-            return interaction.update({ embeds: [ui.emojisListEmbed(db.getAllEmojiOverrides(), page)], components: ui.emojisListRows(page) });
-        }
         if (interaction.isButton() && interaction.customId.startsWith('em:list:')) {
             if (!isOwner(interaction.user.id))
                 return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
             const page = Number(interaction.customId.split(':')[3]) || 1;
             return interaction.update({ embeds: [ui.embedTextsListEmbed(page)], components: ui.embedTextsListRows(page) });
-        }
-        if (interaction.isButton() && interaction.customId.startsWith('ms:list:')) {
-            if (!isOwner(interaction.user.id))
-                return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
-            const memberships = db.listMemberships();
-            const totalPages = Math.max(1, Math.ceil(memberships.length / 5));
-            const requestedPage = Number(interaction.customId.split(':')[3]) || 1;
-            const page = Math.min(totalPages, Math.max(1, requestedPage));
-            return interaction.update({ embeds: [ui.membershipListEmbed(memberships, page)], components: ui.membershipListRows(memberships, page) });
         }
         if (interaction.isChannelSelectMenu() && interaction.customId.startsWith('ownerlogsetup:')) {
             if (!isOwner(interaction.user.id))
@@ -7375,77 +7378,6 @@ client.on('interactionCreate', async (interaction) => {
             const patch = kind === 'error' ? { errorChannelId: interaction.values[0] } : kind === 'online' ? { onlineChannelId: interaction.values[0] } : { joinChannelId: interaction.values[0] };
             const cfg = db.saveOwnerConfig(patch);
             return interaction.update({ embeds: [ui.ownerLogSetupEmbed(cfg)], components: ui.ownerLogSetupRows(cfg) });
-        }
-        if (interaction.isButton() && interaction.customId.startsWith('owner:guild:')) {
-            if (!isOwner(interaction.user.id))
-                return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
-            const guildId = interaction.customId.split(':')[2];
-            const guild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-            if (!guild)
-                return interaction.reply({ embeds: [ui.errorEmbed('Server Unavailable', 'AunXz is no longer in that server.')], ephemeral: true });
-            return interaction.reply({ embeds: [ui.ownerGuildControlEmbed(guild)], components: ui.ownerGuildControlRows(guild.id), ephemeral: true });
-        }
-        if (interaction.isButton() && interaction.customId.startsWith('owner:infoask:')) {
-            if (!isOwner(interaction.user.id))
-                return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
-            const guildId = interaction.customId.split(':')[2];
-            const guild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-            if (!guild)
-                return interaction.reply({ embeds: [ui.errorEmbed('Server Unavailable', 'AunXz is no longer in that server.')], ephemeral: true });
-            return interaction.update({ embeds: [ui.ownerInfoChoiceEmbed(guild)], components: ui.ownerInfoChoiceRows(guild.id) });
-        }
-        if (interaction.isButton() && interaction.customId.startsWith('owner:leave:')) {
-            if (!isOwner(interaction.user.id))
-                return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
-            const guildId = interaction.customId.split(':')[2];
-            const guild = client.guilds.cache.get(guildId);
-            if (!guild)
-                return interaction.reply({ embeds: [ui.errorEmbed('Server Unavailable', 'That server is no longer available.')], ephemeral: true });
-            const name = guild.name;
-            await interaction.update({ embeds: [ui.warnEmbed('Leaving Server', `Leaving **${name}** (\`${guildId}\`) now.`)], components: [] }).catch(() => { });
-            await guild.leave().catch(e => logOwnerError(e, `Leave ${guildId}`));
-            return;
-        }
-        if (interaction.isButton() && interaction.customId.startsWith('owner:invite:')) {
-            if (!isOwner(interaction.user.id))
-                return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
-            const guildId = interaction.customId.split(':')[2];
-            const guild = client.guilds.cache.get(guildId);
-            if (!guild)
-                return interaction.reply({ embeds: [ui.errorEmbed('Server Unavailable', 'That server is no longer available.')], ephemeral: true });
-            const channel = guild.channels.cache.find(c => c.isTextBased() && c.permissionsFor(guild.members.me)?.has(PermissionFlagsBits.CreateInstantInvite));
-            if (!channel)
-                return interaction.reply({ embeds: [ui.errorEmbed('Invite Unavailable', 'I could not find a channel where I can create an invite.')], ephemeral: true });
-            const invite = await channel.createInvite({ maxAge: 86400, maxUses: 1, unique: true, reason: 'AunXz owner requested an invite' }).catch(() => null);
-            if (!invite)
-                return interaction.reply({ embeds: [ui.errorEmbed('Invite Failed', 'Discord rejected the invite creation request.')], ephemeral: true });
-            return interaction.reply({ embeds: [ui.okEmbed('Invite Generated', `${invite.url}\nExpires in 24 hours; one use.`)], ephemeral: true });
-        }
-        if (interaction.isButton() && interaction.customId.startsWith('owner:info:')) {
-            if (!isOwner(interaction.user.id))
-                return interaction.reply({ embeds: [ui.errorEmbed('Denied', 'Owner only.')], ephemeral: true });
-            const parts = interaction.customId.split(':');
-            const scope = parts[2];
-            const guildId = parts[3];
-            const guild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-            if (!guild)
-                return interaction.update({ embeds: [ui.errorEmbed('Server Unavailable', 'AunXz is no longer in that server.')], components: [] });
-            await guild.members.fetch().catch(() => { });
-            const roles = guild.roles.cache.filter(r => r.id !== guild.id).sort((a, b) => b.position - a.position).first(15);
-            const channels = guild.channels.cache;
-            const owner = await guild.fetchOwner().catch(() => null);
-            const memberLines = [];
-            if (scope === 'admins' || scope === 'higher') {
-                const members = scope === 'admins'
-                    ? [...guild.members.cache.values()].filter(m => m.permissions.has(PermissionFlagsBits.Administrator))
-                    : [...guild.members.cache.values()].filter(m => {
-                        const botPosition = guild.members.me?.roles?.highest?.position || 0;
-                        return m.roles.highest.position > botPosition;
-                    });
-                memberLines.push(`**Selected members (${members.length}):**`, ...members.slice(0, 35).map(m => `• ${m.user.tag} — \`${m.id}\` — ${m.roles.highest.name}`));
-            }
-            const desc = `**Server:** ${guild.name}\n**ID:** \`${guild.id}\`\n**Owner:** ${owner ? `${owner.user.tag} (\`${owner.id}\`)` : `<@${guild.ownerId}>`}\n**Created:** <t:${Math.floor(guild.createdTimestamp / 1000)}:F>\n**Members:** ${guild.memberCount}\n**Channels:** ${channels.size}\n**Roles:** ${guild.roles.cache.size - 1}\n**Emojis:** ${guild.emojis.cache.size}\n**Boosts:** ${guild.premiumSubscriptionCount || 0} (Tier ${guild.premiumTier || 0})\n**Verification:** ${guild.verificationLevel}\n**Features:** ${(guild.features || []).join(', ') || 'None'}${memberLines.length ? `\n\n${memberLines.join('\n').slice(0, 2600)}` : ''}`;
-            return interaction.update({ embeds: [ui.base(`${ui.emoji('info')} ${guild.name}`).setDescription(desc)], components: [] });
         }
         if (interaction.isModalSubmit() && interaction.customId.startsWith('em_edit_modal:')) {
             if (!isOwner(interaction.user.id))
@@ -7460,9 +7392,6 @@ client.on('interactionCreate', async (interaction) => {
             return interaction.reply({ embeds: [ui.okEmbed('Embed Updated', `Updated **${row.name}**. Future matching embeds will use the new text. Emojis are rescanned automatically.`)], ephemeral: true });
         }
         if (interaction.isChatInputCommand()) {
-            if (interaction.guildId && db.getConfig(interaction.guildId).blacklist.includes(interaction.user.id)) {
-                return interaction.reply({ embeds: [ui.errorEmbed('Blacklisted', 'You are blocked from using this bot.')], ephemeral: true });
-            }
             const cmd = commands.find(c => c.data.name === interaction.commandName);
             if (cmd) {
                 loggingMod.trackCommand(interaction);
@@ -8578,6 +8507,8 @@ async function handleModal(interaction) {
     }
 }
 client.on('guildMemberAdd', async (member) => {
+    if (isGlobalBlacklistedGuild(member.guild))
+        return;
     await sys.handleAntiBotJoin(member).catch(() => { });
     await sys.handleAntiAltJoin(member).catch(() => { });
     await sys.handleAntiraidJoin(member).catch(() => { });
@@ -8610,6 +8541,8 @@ client.on('guildMemberAdd', async (member) => {
         log.send({ embeds: [ui.okEmbed('📥 Member Joined', `${member} (${member.user.tag})`)] }).catch(() => { });
 });
 client.on('guildMemberRemove', async (member) => {
+    if (isGlobalBlacklistedGuild(member.guild))
+        return;
     const cfg = db.getConfig(member.guild.id);
     if (cfg.leave.enabled && cfg.leave.channel) {
         const ch = member.guild.channels.cache.get(cfg.leave.channel);
@@ -8628,6 +8561,8 @@ client.on('guildMemberRemove', async (member) => {
         await sys.antinukeStrike(member.guild, executor, 'kick').catch(() => { });
 });
 client.on('guildMemberUpdate', async (oldMember, newMember) => {
+    if (isGlobalBlacklistedGuild(newMember.guild))
+        return;
     const cfg = db.getConfig(newMember.guild.id);
     if (!oldMember.premiumSince && newMember.premiumSince && cfg.boost.enabled && cfg.boost.channel) {
         const ch = newMember.guild.channels.cache.get(cfg.boost.channel);
@@ -8725,6 +8660,8 @@ async function sendBirthdayWishes() {
     const key = birthdayKey(now);
     const dayToken = `${now.getUTCFullYear()}-${key}`;
     for (const guild of client.guilds.cache.values()) {
+        if (isGlobalBlacklistedGuild(guild))
+            continue;
         const cfg = db.getConfig(guild.id).birthdays;
         if (!cfg.enabled || !cfg.wishChannelId)
             continue;
@@ -8748,7 +8685,7 @@ async function handleReactionRole(reaction, user, adding) {
         if (reaction.partial)
             await reaction.fetch();
         const guild = reaction.message.guild;
-        if (!guild)
+        if (!guild || isGlobalBlacklistedGuild(guild))
             return;
         const all = db.getConfig(guild.id);
         const panels = Array.isArray(all.reactionRolePanels) ? all.reactionRolePanels : [];
@@ -8791,7 +8728,20 @@ client.on('messageCreate', async (message) => {
     if (!message.guild) {
         if (await handleOwnerDM(message).catch(() => false))
             return;
+        if (isGlobalBlacklistedUser(message.author.id)) {
+            await message.reply(blacklistService.buildBlockedServerPayload(blacklistService.getActiveEntry(message.author.id), { isDm: true })).catch(() => { });
+            return;
+        }
         return apps.handleDM(message).catch(console.error);
+    }
+    if (isGlobalBlacklistedGuild(message.guild)) {
+        const mentionOnly = new RegExp(`^<@!?${client.user.id}>\\s*$`);
+        if (mentionOnly.test(message.content.trim()) && !ownerTools.isOwner(message.author.id)) {
+            await message.reply(blacklistService.buildBlockedServerPayload(blacklistService.getGuildBlockEntry(message.guild))).catch(() => { });
+            return;
+        }
+        await handlePrefixCommand(message).catch(() => false);
+        return;
     }
     const cfgAll = db.getConfig(message.guild.id);
     if (await consumeSetupMedia(message))
@@ -8809,21 +8759,19 @@ client.on('messageCreate', async (message) => {
     catch (e) {
         logOwnerError(e, 'Honeypot handler').catch(() => { });
     }
-    if (!isGlobalBlacklistedGuild(message.guild)) {
-        const mentionOnly = new RegExp(`^<@!?${client.user.id}\\s*$`);
-        if (mentionOnly.test(message.content.trim())) {
-            const prefix = cfgAll.prefix || '!';
-            return message.reply({ embeds: [ui.base(`🤖 ${client.user.username}`).setDescription(`Welcome to **${message.guild.name}**!\n\n` +
-                        `Start with **${prefix}help** or **/help** to see what I can do.\n\n` +
-                        `**Server Prefix:** \`${prefix}\`\n**Bot Ping:** \`${client.ws.ping}ms\``)] }).catch(() => { });
-        }
-        const handled = await handlePrefixCommand(message).catch(err => {
-            console.error('Prefix command error:', err);
-            return false;
-        });
-        if (handled)
-            return;
+    const mentionOnly = new RegExp(`^<@!?${client.user.id}>\\s*$`);
+    if (mentionOnly.test(message.content.trim())) {
+        const prefix = cfgAll.prefix || '!';
+        return message.reply({ embeds: [ui.base(`${ui.emoji('AUNXZ_ROBOT')} ${client.user.username}`).setDescription(`Welcome to **${message.guild.name}**!\n\n` +
+                    `Start with **${prefix}help** or **/help** to see what I can do.\n\n` +
+                    `**Server Prefix:** \`${prefix}\`\n**Bot Ping:** \`${client.ws.ping}ms\``)] }).catch(() => { });
     }
+    const handled = await handlePrefixCommand(message).catch(err => {
+        console.error('Prefix command error:', err);
+        return false;
+    });
+    if (handled)
+        return;
     const cfg = db.getConfig(message.guild.id);
     if (cfg.antilink.enabled &&
         /(?:https?:\/\/|www\.|discord\.gg\/|discord(?:app)?\.com\/invite\/)/i.test(message.content) &&
@@ -8934,6 +8882,9 @@ client.on('messageCreate', async (message) => {
     }
 });
 client.on('voiceStateUpdate', async (oldState, newState) => {
+    const vg = newState.guild || oldState.guild;
+    if (vg && isGlobalBlacklistedGuild(vg))
+        return;
     if (client.user && newState.id === client.user.id && newState.channelId)
         sys.rememberVoiceChannel(newState.guild.id, newState.channelId);
     await sys.handleVoiceStateUpdate(oldState, newState)
@@ -9072,7 +9023,7 @@ async function handleConfirm(i) {
 }
 const userTables = () => raw.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name);
 const hasGuildCol = t => raw.prepare(`PRAGMA table_info(${q(t)})`).all().some(c => c.name === 'guildId');
-const KEEP_ON_RESET = new Set(['memberships', 'owner_audit', 'error_log']);
+const KEEP_ON_RESET = new Set(['memberships', 'membership_history', 'global_blacklist', 'global_blacklist_history', 'emoji_registry', 'emoji_locations', 'emoji_history', 'owner_audit', 'error_log']);
 const guildTables = () => userTables().filter(hasGuildCol);
 const resetTables = () => guildTables().filter(t => !KEEP_ON_RESET.has(t));
 const LABELS = { guild_config: 'Settings', levels: 'Levels', warns: 'Warnings', tickets: 'Tickets', giveaways: 'Giveaways', sticky_messages: 'Sticky messages', voicemaster_channels: 'Voice channels', antinuke_whitelist: 'Antinuke whitelist', action_log: 'Action log', sticky_roles: 'Sticky roles', spam_tracker: 'Spam tracker', join_tracker: 'Join tracker', saved_embeds: 'Saved embeds', staff_applications: 'Staff applications', command_usage: 'Command usage' };
@@ -9751,13 +9702,13 @@ add(S('commandtoggle', 'Globally enable/disable a command.')
     await h.safeReply(i, { embeds: [h.successEmbed('Command updated', await apply())], ephemeral: true });
 });
 const HELP = {
-    access: ['🔑 Owners & access', '`/owneradd` `/ownerremove` — manage co-owners (main owner only)\n`/owners` — list owners'],
-    data: ['🗄️ Database', '`/backup` — DM a full-volume backup + code\n`/restore` — restore with progress (main owner)\n`/resetguild` — wipe a server (main owner)\n`/dbstats` `/cleanup` `/export`'],
-    monitor: ['📊 Monitoring', '`/stats` — resources & caches\n`/errors view|clear` — crash log\n`/commandstats` — usage & failure rates'],
-    commands: ['🧰 Commands', '`/commandtoggle toggle|list` — globally disable commands\n`/ownerhelp` — this menu']
+    access: [`${ui.emoji('AUNXZ_KEY')} Owners & access`, '`/owneradd` `/ownerremove` — manage co-owners (main owner only)\n`/owners` — list owners\n`/membership add|remove|extend|list|info` — server memberships\n`/blacklist add|remove|list` — global server-owner blacklist\n`/servers` — interactive server dashboard'],
+    data: [`${ui.emoji('AUNXZ_DATABASE')} Database`, '`/backup` — DM a full-volume backup + code\n`/restore` — restore with progress (main owner)\n`/resetguild` — wipe a server (main owner)\n`/dbstats` `/cleanup` `/export`'],
+    monitor: [`${ui.emoji('AUNXZ_STATS')} Monitoring`, '`/stats` — resources & caches\n`/errors view|clear` — crash log\n`/commandstats` — usage & failure rates'],
+    commands: [`${ui.emoji('AUNXZ_TOOLBOX')} Commands`, '`/commandtoggle toggle|list` — globally disable commands\n`/emoji list|set|save|load` — emoji registry & backups\n`/ownerhelp` — this menu']
 };
 add(S('ownerhelp', 'Owner command reference.'), {}, async (i) => {
-    const render = key => ({ embeds: [ui.base(HELP[key][0]).setDescription(HELP[key][1])], components: [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`own-help:${i.user.id}`).setPlaceholder('Choose a category…').addOptions(Object.entries(HELP).map(([v, x]) => ({ label: x[0].replace(/^\S+\s/, ''), value: v, emoji: x[0].split(' ')[0], default: v === key }))))] });
+    const render = key => ({ embeds: [ui.base(HELP[key][0]).setDescription(HELP[key][1])], components: [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`own-help:${i.user.id}`).setPlaceholder('Choose a category…').addOptions(Object.entries(HELP).map(([v, x]) => ({ label: x[0].replace(/^\S+\s/, ''), value: v, emoji: ui.componentEmoji ? ui.componentEmoji(v === 'access' ? 'AUNXZ_KEY' : v === 'data' ? 'AUNXZ_DATABASE' : v === 'monitor' ? 'AUNXZ_STATS' : 'AUNXZ_TOOLBOX') : undefined, default: v === key }))))] });
     await h.safeReply(i, { ...render('access'), ephemeral: true });
 });
 async function handleInteraction(i) {
@@ -9783,7 +9734,7 @@ async function handleInteraction(i) {
             if (!await h.authorOnly(i, id.split(':')[1]))
                 return true;
             const key = i.values[0];
-            await i.update({ embeds: [ui.base(HELP[key][0]).setDescription(HELP[key][1])], components: [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`own-help:${i.user.id}`).setPlaceholder('Choose a category…').addOptions(Object.entries(HELP).map(([v, x]) => ({ label: x[0].replace(/^\S+\s/, ''), value: v, emoji: x[0].split(' ')[0], default: v === key }))))] });
+            await i.update({ embeds: [ui.base(HELP[key][0]).setDescription(HELP[key][1])], components: [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId(`own-help:${i.user.id}`).setPlaceholder('Choose a category…').addOptions(Object.entries(HELP).map(([v, x]) => ({ label: x[0].replace(/^\S+\s/, ''), value: v, emoji: ui.componentEmoji ? ui.componentEmoji(v === 'access' ? 'AUNXZ_KEY' : v === 'data' ? 'AUNXZ_DATABASE' : v === 'monitor' ? 'AUNXZ_STATS' : 'AUNXZ_TOOLBOX') : undefined, default: v === key }))))] });
         }
     }
     catch (e) {
@@ -10054,6 +10005,8 @@ async function repost(client, channelId) {
             throw new Error(`I can no longer access <#${channelId}> (${e?.message || 'unknown error'}).`);
         }
     }
+    if (channel.guild && client._aunxzIsGuildBlocked?.(channel.guild))
+        return { skipped: true };
     const missing = h.missingChannelPerms(channel, channel.guild?.members?.me, REQUIRED_PERMS);
     if (missing.length)
         throw new Error(`I'm missing **${missing.join(', ')}** in ${channel}.`);
@@ -10118,7 +10071,7 @@ async function notifyFailure(client, channelId, error) {
 function attach(client) {
     client.on('messageCreate', message => {
         try {
-            if (!message.guild || message.author?.bot || message.system)
+            if (!message.guild || message.author?.bot || message.system || client._aunxzIsGuildBlocked?.(message.guild))
                 return;
             const row = db.getSticky(message.channelId);
             if (row?.enabled)
@@ -11732,7 +11685,9 @@ const MAX_CHANNELS = 500;
 const MAX_ASSET_BYTES = 8 * 1024 * 1024;
 const secret = () => process.env.TEMPLATE_SECRET || process.env.DISCORD_TOKEN || 'aunxz-template';
 const sign = payload => crypto.createHmac('sha256', secret()).update(payload).digest('base64url').slice(0, 22);
-const wait = ms => new Promise(r => setTimeout(r, ms));
+// TEMPLATE_WAIT_SCALE only exists so tests can run the loader without its rate-limit pauses; leave it unset in production.
+const WAIT_SCALE = Number.isFinite(Number(process.env.TEMPLATE_WAIT_SCALE)) && process.env.TEMPLATE_WAIT_SCALE !== undefined ? Number(process.env.TEMPLATE_WAIT_SCALE) : 1;
+const wait = ms => new Promise(r => setTimeout(r, ms * WAIT_SCALE));
 const short = e => String(e?.rawError?.message || e?.message || e).replace(/\s+/g, ' ').slice(0, 140);
 const codeOf = e => e?.code ?? e?.rawError?.code;
 const SAVED_TYPES = new Set([
@@ -11845,14 +11800,97 @@ function collectCustomIds(node, out = []) {
         collectCustomIds(node.accessory, out);
     return out;
 }
+// ───────────────────────── template data model (v3) ─────────────────────────
+// v3 adds explicit, template-local identifiers and ordering so a template never depends on Discord snowflakes:
+//   roles[]    { id:'r<n>', pos:<original role position>, ... }          (array order = top of hierarchy first)
+//   channels[] { id:'c<n>', ord:<position in the saved layout>, pid:<parent local id>, p:<parent index>, ... }
+//   embeds[]   { id:<stable saved-embed id>, name, data }
+//   posts[]    { e:<embed id>, ch:<channel index>, cid:<channel local id>, o:<send order> }
+// Overwrite keys are 'e' (@everyone), a role local id ('r3'), or - in v1/v2 templates - the role's array index.
+// Older (v1/v2) templates are upgraded in memory by normalizeSnapshot using the best information they contain.
+const big = (v, fallback = 0n) => { try { return BigInt(v); } catch { return fallback; } };
+function normalizeSnapshot(snap) {
+    if (!snap || typeof snap !== 'object')
+        throw new Error('Template data is missing.');
+    if (snap.__normalized)
+        return snap;
+    if (!Array.isArray(snap.roles) || !Array.isArray(snap.channels))
+        throw new Error('Template has no role/channel data.');
+    const notes = [];
+    const uniq = (arr, prefix) => {
+        const seen = new Set();
+        arr.forEach((x, i) => {
+            let id = typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) ? x.id : `${prefix}${i}`;
+            if (seen.has(id))
+                id = `${prefix}${i}`;
+            while (seen.has(id))
+                id += '_';
+            seen.add(id);
+            x.id = id;
+        });
+    };
+    snap.roles = snap.roles.filter(r => r && typeof r === 'object').slice(0, MAX_ROLES);
+    for (const r of snap.roles) {
+        r.n = String(r.n ?? 'role').slice(0, 100) || 'role';
+        r.c = Number.isInteger(r.c) && r.c >= 0 && r.c <= 0xFFFFFF ? r.c : 0;
+        r.p = String(big(r.p, 0n));
+    }
+    snap.channels = snap.channels.filter(c => c && typeof c === 'object').slice(0, MAX_CHANNELS);
+    uniq(snap.roles, 'r');
+    uniq(snap.channels, 'c');
+    // roles: array order is the saved hierarchy (top first). `pos` is kept for reference; legacy templates get a synthetic one.
+    const n = snap.roles.length;
+    snap.roles.forEach((r, i) => { if (!Number.isInteger(r.pos))
+        r.pos = n - i; });
+    snap.roleOrder = snap.roles.map((r, i) => i).sort((a, b) => (snap.roles[b].pos - snap.roles[a].pos) || (a - b));
+    // channels
+    snap.channels.forEach((c, i) => {
+        c.n = String(c.n ?? 'channel').slice(0, 100) || 'channel';
+        if (!Number.isInteger(c.ord))
+            c.ord = i;
+        let parent = -1;
+        if (typeof c.pid === 'string') {
+            const j = snap.channels.findIndex(x => x.id === c.pid);
+            if (j >= 0 && j !== i)
+                parent = j;
+        }
+        else if (Number.isInteger(c.p) && c.p >= 0 && c.p < snap.channels.length && c.p !== i) {
+            parent = c.p;
+        }
+        if (parent >= 0 && snap.channels[parent].t !== ChannelType.GuildCategory)
+            parent = -1;
+        if (c.t === ChannelType.GuildCategory)
+            parent = -1;
+        c.p = parent;
+        c.pid = parent >= 0 ? snap.channels[parent].id : null;
+    });
+    snap.channelOrder = snap.channels.map((c, i) => i).sort((a, b) => (snap.channels[a].ord - snap.channels[b].ord) || (a - b));
+    // embeds & their destination channels
+    snap.embeds = (Array.isArray(snap.embeds) ? snap.embeds : []).filter(e => e && e.name && e.data && typeof e.data === 'object');
+    snap.embeds.forEach((e, i) => { if (typeof e.id !== 'string' || !e.id)
+        e.id = `legacy-${i}`; });
+    const embedIds = new Set(snap.embeds.map(e => e.id));
+    snap.posts = (Array.isArray(snap.posts) ? snap.posts : []).map(po => {
+        if (!po || !embedIds.has(po.e))
+            return null;
+        let idx = typeof po.cid === 'string' ? snap.channels.findIndex(c => c.id === po.cid) : -1;
+        if (idx < 0 && Number.isInteger(po.ch) && po.ch >= 0 && po.ch < snap.channels.length)
+            idx = po.ch;
+        return idx >= 0 ? { e: po.e, ch: idx, cid: snap.channels[idx].id, o: Number.isFinite(po.o) ? po.o : 0 } : null;
+    }).filter(Boolean).sort((a, b) => a.o - b.o);
+    Object.defineProperty(snap, '__normalized', { value: true, enumerable: false });
+    return snap;
+}
+const hashKey = text => crypto.createHash('sha256').update(String(text)).digest('hex').slice(0, 24);
 async function createSnapshot(guild, onStage = async () => { }) {
     await onStage('Reading roles & channels…');
     await guild.channels.fetch().catch(() => { });
     await guild.roles.fetch().catch(() => { });
     const roles = [...guild.roles.cache.values()]
         .filter(r => r.id !== guild.id && !r.managed)
-        .sort((a, b) => b.position - a.position)
+        .sort((a, b) => (b.position - a.position) || (a.id < b.id ? -1 : 1))
         .slice(0, MAX_ROLES);
+    const skippedManaged = [...guild.roles.cache.values()].filter(r => r.id !== guild.id && r.managed).length;
     const roleIndex = new Map(roles.map((r, i) => [r.id, i]));
     const runtime = c => { try {
         return !!(db.getTicket(c.id)?.status === 'open' || db.getVMChannel(c.id));
@@ -11871,7 +11909,8 @@ async function createSnapshot(guild, onStage = async () => { }) {
         for (const ow of ch.permissionOverwrites?.cache?.values?.() || []) {
             if (ow.type !== 0)
                 continue;
-            const key = ow.id === guild.id ? 'e' : roleIndex.get(ow.id);
+            const idx = roleIndex.get(ow.id);
+            const key = ow.id === guild.id ? 'e' : (idx === undefined ? undefined : `r${idx}`);
             if (key === undefined)
                 continue;
             out.push([key, ow.allow.bitfield.toString(), ow.deny.bitfield.toString()]);
@@ -11929,9 +11968,21 @@ async function createSnapshot(guild, onStage = async () => { }) {
     }
     catch { }
     const embeds = [];
+    const posts = [];
     try {
-        for (const e of db.listEmbeds(guild.id))
-            embeds.push({ name: e.name, data: encodeIds(e.data, chIndex, roleIndex) });
+        // oldest first so the saved order matches the order the embeds were created in
+        for (const e of [...db.listEmbeds(guild.id)].filter(x => x.data).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)))
+            embeds.push({ id: e.id, name: e.name, data: encodeIds(e.data, chIndex, roleIndex) });
+        const known = new Set(embeds.map(e => e.id));
+        let seq = 0;
+        for (const po of db.listEmbedPosts(guild.id)) {
+            if (!known.has(po.embedId) || !chIndex.has(po.channelId))
+                continue;
+            const ci = chIndex.get(po.channelId);
+            if (!TEXTY.has(channels[ci].type))
+                continue;
+            posts.push({ e: po.embedId, ch: ci, cid: `c${ci}`, o: seq++ });
+        }
     }
     catch { }
     let wl = [];
@@ -11940,11 +11991,14 @@ async function createSnapshot(guild, onStage = async () => { }) {
     }
     catch { }
     return {
-        v: 2, id: guild.id, name: guild.name, at: Date.now(), g,
-        roles: roles.map(r => ({ n: r.name, c: r.color, h: r.hoist ? 1 : 0, m: r.mentionable ? 1 : 0, p: r.permissions.bitfield.toString(), ue: r.unicodeEmoji || undefined })),
-        channels: channels.map(c => ({
+        v: 3, id: guild.id, name: guild.name, at: Date.now(), g,
+        skipped: { managedRoles: skippedManaged },
+        roles: roles.map((r, i) => ({ id: `r${i}`, pos: r.position, n: r.name, c: r.color, h: r.hoist ? 1 : 0, m: r.mentionable ? 1 : 0, p: r.permissions.bitfield.toString(), ue: r.unicodeEmoji || undefined })),
+        channels: channels.map((c, i) => ({
+            id: `c${i}`, ord: i,
             n: c.name, t: c.type,
             p: c.parentId && chIndex.has(c.parentId) ? chIndex.get(c.parentId) : -1,
+            pid: c.parentId && chIndex.has(c.parentId) ? `c${chIndex.get(c.parentId)}` : null,
             tp: c.topic || undefined, nsfw: c.nsfw ? 1 : undefined, rl: c.rateLimitPerUser || undefined,
             b: c.bitrate || undefined, ul: c.userLimit || undefined, rg: c.rtcRegion || undefined,
             vq: c.videoQualityMode || undefined, aa: c.defaultAutoArchiveDuration || undefined,
@@ -11953,7 +12007,7 @@ async function createSnapshot(guild, onStage = async () => { }) {
             tr: c.defaultThreadRateLimitPerUser || undefined,
             o: overwritesOf(c)
         })),
-        emojis, stickers, panels, config, sticky, embeds, wl
+        emojis, stickers, panels, config, sticky, embeds, posts, wl
     };
 }
 async function scanPanels(guild, channels, chIndex, onProgress) {
@@ -12021,9 +12075,9 @@ function decodeSnapshot(code) {
     catch {
         throw new Error('This template could not be read.');
     }
-    if (!data || ![1, 2].includes(data.v) || !Array.isArray(data.roles) || !Array.isArray(data.channels))
+    if (!data || ![1, 2, 3].includes(data.v) || !Array.isArray(data.roles) || !Array.isArray(data.channels))
         throw new Error('Unsupported template version.');
-    return data;
+    return normalizeSnapshot(data);
 }
 function resolveSnapshot(input) {
     const text = String(input || '').trim();
@@ -12035,26 +12089,266 @@ function resolveSnapshot(input) {
     }
     return decodeSnapshot(text);
 }
+// ───────────────────────── arrangement helpers ─────────────────────────
+// Puts the given roles (top of hierarchy first) into that relative order and VERIFIES the result against Discord.
+// Returns { verified, total, misplaced[] }; never claims success that was not read back from the server.
+async function arrangeRoles(guild, me, ordered, reason) {
+    const total = ordered.length;
+    if (!total)
+        return { verified: true, total: 0, misplaced: [] };
+    const state = async () => {
+        await guild.roles.fetch();
+        return ordered.filter(x => guild.roles.cache.has(x.id)).map(x => ({ ...x, pos: guild.roles.cache.get(x.id).position }));
+    };
+    const misplacedOf = cur => {
+        const bad = new Set();
+        for (let k = 0; k < cur.length - 1; k++)
+            if (!(cur[k].pos > cur[k + 1].pos))
+                bad.add(cur[k].name);
+        return [...bad];
+    };
+    let cur = await state();
+    let bad = misplacedOf(cur);
+    if (!bad.length)
+        return { verified: cur.length === total, total, misplaced: [] };
+    const myTop = me.roles.highest.position;
+    const slots = cur.map(x => x.pos).sort((a, b) => a - b);
+    const targets = cur.map((x, k) => ({ ...x, target: slots[slots.length - 1 - k] }));
+    let lastError = null;
+    // pass 1: a single bulk request
+    try {
+        const updates = targets.filter(t => t.pos !== t.target && t.target < myTop).map(t => ({ role: t.id, position: t.target }));
+        if (updates.length)
+            await guild.roles.setPositions(updates);
+    }
+    catch (e) {
+        lastError = e;
+    }
+    cur = await state();
+    bad = misplacedOf(cur);
+    // pass 2: move roles one at a time, lowest first, re-reading the server between moves
+    if (bad.length) {
+        for (let k = targets.length - 1; k >= 0; k--) {
+            const t = targets[k];
+            const role = guild.roles.cache.get(t.id);
+            if (!role || role.position === t.target || t.target >= myTop)
+                continue;
+            try {
+                await role.setPosition(t.target, { reason });
+            }
+            catch (e) {
+                lastError = e;
+            }
+            await wait(250);
+        }
+        cur = await state();
+        bad = misplacedOf(cur);
+    }
+    return { verified: !bad.length && cur.length === total, total, misplaced: bad, error: bad.length && lastError ? short(lastError) : undefined };
+}
+// Places categories and channels in their saved order, one request per parent so positions are relative to that parent,
+// with lockPermissions:false so a category can never overwrite a channel's own permissions. Verified by re-reading Discord.
+async function arrangeChannels(guild, snapshot, chIds, reason) {
+    const groups = new Map();
+    for (const i of snapshot.channelOrder) {
+        if (!chIds[i])
+            continue;
+        const c = snapshot.channels[i];
+        const parentId = c.t !== ChannelType.GuildCategory && c.p >= 0 ? chIds[c.p] : null;
+        const key = parentId || 'top';
+        if (!groups.has(key))
+            groups.set(key, []);
+        groups.get(key).push({ id: chIds[i], name: c.n });
+    }
+    const apply = async (key, list) => {
+        const updates = list.map((x, k) => ({ channel: x.id, position: k, ...(key === 'top' ? {} : { parent: key, lockPermissions: false }) }));
+        await guild.channels.setPositions(updates);
+    };
+    const check = async () => {
+        await guild.channels.fetch().catch(() => { });
+        const bad = [];
+        for (const [key, list] of groups) {
+            const live = list.map(x => ({ name: x.name, ch: guild.channels.cache.get(x.id) })).filter(x => x.ch);
+            for (const x of live)
+                if ((x.ch.parentId || 'top') !== key)
+                    bad.push(x.name);
+            for (let k = 0; k < live.length - 1; k++)
+                if (!((live[k].ch.rawPosition ?? live[k].ch.position) < (live[k + 1].ch.rawPosition ?? live[k + 1].ch.position)))
+                    bad.push(live[k].name);
+        }
+        return [...new Set(bad)];
+    };
+    let lastError = null;
+    for (const [key, list] of groups) {
+        try {
+            await apply(key, list);
+        }
+        catch (e) {
+            lastError = e;
+        }
+        await wait(300);
+    }
+    let bad = await check();
+    if (bad.length) {
+        // second attempt, again group by group
+        for (const [key, list] of groups) {
+            try {
+                await apply(key, list);
+            }
+            catch (e) {
+                lastError = e;
+            }
+            await wait(400);
+        }
+        bad = await check();
+    }
+    const total = [...groups.values()].reduce((n, l) => n + l.length, 0);
+    return { verified: !bad.length, total, misplaced: bad, error: bad.length && lastError ? short(lastError) : undefined };
+}
+// Ensures a freshly created channel carries exactly the saved overwrites. Returns true when it had to correct them.
+async function syncOverwrites(ch, expected, reason) {
+    if (!ch?.permissionOverwrites?.cache)
+        return false;
+    const sig = (id, type, allow, deny) => `${id}:${type}:${allow}:${deny}`;
+    const want = new Set(expected.map(o => sig(o.id, o.type, big(o.allow), big(o.deny))));
+    const have = new Set([...ch.permissionOverwrites.cache.values()].map(o => sig(o.id, o.type, o.allow.bitfield, o.deny.bitfield)));
+    const same = want.size === have.size && [...want].every(x => have.has(x));
+    if (same)
+        return false;
+    await ch.permissionOverwrites.set(expected, reason);
+    return true;
+}
+// Recreates the template's saved embeds (keeping their stable ids where free) and remaps reveal-button targets to the restored ids.
+function restoreSavedEmbeds(guildId, snapshot, chIds, roleIds, failed) {
+    const idMap = new Map();
+    const created = [];
+    for (const e of snapshot.embeds) {
+        const data = decodeIds(e.data, chIds, roleIds);
+        let r = db.createSavedEmbed(guildId, e.name, data, null, e.id);
+        for (let n = 2; !r.ok && r.reason === 'duplicate' && n < 10; n++)
+            r = db.createSavedEmbed(guildId, `${String(e.name).slice(0, 58)} (${n})`, data, null, e.id);
+        if (!r.ok) {
+            failed.push(`embed "${String(e.name).slice(0, 40)}": could not be saved (${r.reason})`);
+            continue;
+        }
+        idMap.set(e.id, r.embed.id);
+        created.push(r.embed);
+    }
+    for (const row of created) {
+        const d = row.data;
+        if (!Array.isArray(d?.buttons) || !d.buttons.some(b => b.targetId))
+            continue;
+        const buttons = [];
+        for (const b of d.buttons) {
+            if (!b.targetId) {
+                buttons.push(b);
+                continue;
+            }
+            const nid = idMap.get(b.targetId);
+            if (nid)
+                buttons.push({ ...b, targetId: nid, targetName: db.getSavedEmbedById(nid)?.name || b.targetName });
+            else
+                failed.push(`embed "${row.name}": button "${String(b.label).slice(0, 30)}" removed (its target embed is not in the template)`);
+        }
+        db.updateSavedEmbed(row.id, row.updatedAt, { ...d, buttons });
+    }
+    return idMap;
+}
+const needsOf = (perms, thread) => [['ViewChannel', 'View Channel'], [thread ? 'SendMessagesInThreads' : 'SendMessages', 'Send Messages'], ['EmbedLinks', 'Embed Links']]
+    .filter(([f]) => !perms?.has(PermissionFlagsBits[f])).map(([, l]) => l);
+// Sends each saved embed to the restored counterpart of the channel it was posted in. Tracks what it sent so a retry of the
+// same run does not post the same embed twice, and reports posted / skipped / failed honestly.
+async function postSavedEmbeds(guild, me, snapshot, chIds, idMap, runKey, report, prog, failed, flush) {
+    const es = require('./embedsystem');
+    for (let k = 0; k < snapshot.posts.length; k++) {
+        const po = snapshot.posts[k];
+        const name = snapshot.embeds.find(e => e.id === po.e)?.name || 'embed';
+        const chId = chIds[po.ch];
+        const newId = idMap.get(po.e);
+        const label = `embed "${String(name).slice(0, 30)}"`;
+        if (!chId || !newId) {
+            report.skipped++;
+            failed.push(`${label}: skipped (${!chId ? 'its channel was not restored' : 'the embed was not restored'})`);
+            continue;
+        }
+        const channel = guild.channels.cache.get(chId) || await guild.channels.fetch(chId).catch(() => null);
+        if (!channel?.isTextBased?.()) {
+            report.skipped++;
+            failed.push(`${label}: skipped (channel unavailable)`);
+            continue;
+        }
+        const itemKey = `${po.e}|${snapshot.channels[po.ch].id}|${k}`;
+        const logged = db.getRestoreLog(runKey, itemKey);
+        if (logged?.messageId && logged.channelId === chId && await channel.messages.fetch(logged.messageId).then(() => true).catch(() => false)) {
+            report.posted++;
+            prog.c.embeds.done++;
+            continue;
+        }
+        const missing = needsOf(channel.permissionsFor(me), false);
+        if (missing.length) {
+            report.failed++;
+            failed.push(`${label} → #${channel.name}: I lack ${missing.join(', ')}`);
+            continue;
+        }
+        const row = db.getSavedEmbedById(newId);
+        const draft = es.normalizeDraft(row?.data);
+        const problems = es.validateDraft(draft);
+        if (problems.length) {
+            report.failed++;
+            failed.push(`${label}: not sent (${problems[0]})`);
+            continue;
+        }
+        let sent = null;
+        let lastErr = null;
+        for (let attempt = 1; attempt <= 3 && !sent; attempt++) {
+            try {
+                sent = await channel.send({ embeds: [es.buildEmbed(draft)], components: es.buildLinkRows(draft), allowedMentions: { parse: [] }, rawEmbeds: true });
+            }
+            catch (e) {
+                lastErr = e;
+                const c = codeOf(e);
+                if ([50013, 50001, 10003, 50035].includes(c))
+                    break;
+                await wait(1200 * attempt);
+            }
+        }
+        if (!sent) {
+            report.failed++;
+            failed.push(`${label} → #${channel.name}: ${short(lastErr)}`);
+            continue;
+        }
+        try {
+            db.putRestoreLog(runKey, itemKey, guild.id, chId, sent.id);
+            db.recordEmbedPost(guild.id, newId, chId, sent.id);
+        }
+        catch { }
+        report.posted++;
+        prog.c.embeds.done++;
+        await flush();
+        await wait(350);
+    }
+}
 const running = new Set();
 const DELETE_ID = 'tplprog:del';
-function renderProgress(prog, title = '🔄 Loading Server Template') {
-    const lines = [];
-    const row = (emoji, key, label) => { const c = prog.c[key]; if (c.total > 0)
-        lines.push(`${emoji} **${c.done}/${c.total}** ${label}`); };
-    row('📁', 'channels', 'channels created');
-    row('🏷️', 'roles', 'roles created');
-    row('⚙️', 'server', 'server settings loaded');
-    row('🤖', 'bot', 'bot settings loaded');
-    row('😀', 'emojis', 'emojis created');
-    row('🏷️', 'stickers', 'stickers created');
-    row('🎟️', 'panels', 'panels posted');
+function renderProgress(prog, title = 'Loading template') {
+    const parts = [];
+    const add = (label, key) => { const c = prog.c[key]; if (c && c.total > 0)
+        parts.push(`${label} **${c.done}/${c.total}**`); };
+    add('Roles', 'roles');
+    add('Channels', 'channels');
+    add('Settings', 'server');
+    add('Bot', 'bot');
+    add('Embeds', 'embeds');
+    add('Emojis', 'emojis');
+    add('Stickers', 'stickers');
+    add('Panels', 'panels');
     const secs = Math.round((Date.now() - prog.started) / 1000);
-    return ui.base(title).setDescription(`**${prog.stage}**\n\n${lines.join('\n')}\n\n-# Elapsed ${Math.floor(secs / 60)}m ${secs % 60}s`);
+    return ui.slimInfo(title, `**${prog.stage}**\n${parts.join(' · ')}\n-# ${Math.floor(secs / 60)}m ${secs % 60}s`);
 }
 async function createProgressChannel(guild, user, me) {
     return guild.channels.create({
         name: 'template-progress', type: ChannelType.GuildText,
-        topic: 'Live progress of the template load. Delete this channel when it finishes.',
+        topic: 'Template load progress. Delete this channel when it finishes.',
         permissionOverwrites: [
             { id: guild.id, type: 0, deny: [PermissionFlagsBits.ViewChannel] },
             { id: user.id, type: 1, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] },
@@ -12075,7 +12369,11 @@ async function runLoad(guild, snapshot, user, { onReady } = {}) {
     }
 }
 async function loadSnapshot(guild, snapshot, user, onReady) {
+    snapshot = normalizeSnapshot(snapshot);
     const failed = [];
+    const notes = [];
+    const orderReport = { roles: null, channels: null };
+    const embedReport = { posted: 0, failed: 0, skipped: 0, stored: 0 };
     const kept = [];
     const reason = `AunXz /template load by ${user.tag || user.id}`;
     const me = guild.members.me || await guild.members.fetchMe();
@@ -12099,7 +12397,8 @@ async function loadSnapshot(guild, snapshot, user, onReady) {
             bot: { done: 0, total: sections.length + extra.length },
             emojis: { done: 0, total: (snapshot.emojis || []).length },
             stickers: { done: 0, total: (snapshot.stickers || []).length },
-            panels: { done: 0, total: (snapshot.panels || []).length + rolePanelCount }
+            panels: { done: 0, total: (snapshot.panels || []).length + rolePanelCount },
+            embeds: { done: 0, total: (snapshot.posts || []).length }
         }
     };
     let pch = null;
@@ -12181,11 +12480,19 @@ async function loadSnapshot(guild, snapshot, user, onReady) {
         await wait(120);
     }
     await stage('Creating roles…');
-    const roleIds = new Array(snapshot.roles.length).fill(null);
-    for (let i = snapshot.roles.length - 1; i >= 0; i--) {
+    const roleIds = new Array(snapshot.roles.length).fill(null);   // template index -> restored role id
+    const roleById = new Map();                                     // template-local id -> restored role id
+    const reducedPerms = [];
+    // Discord puts every new role directly above @everyone, so creating from the TOP of the saved hierarchy down leaves the
+    // roles in the right relative order. The arrange step below still enforces and verifies the final order.
+    for (const i of snapshot.roleOrder) {
         const r = snapshot.roles[i];
         try {
-            const opts = { name: r.n, color: r.c || 0, hoist: !!r.h, mentionable: !!r.m, permissions: new PermissionsBitField(isAdmin ? BigInt(r.p) : (BigInt(r.p) & meBits)), reason };
+            const want = big(r.p);
+            const grant = isAdmin ? want : (want & meBits);
+            if (grant !== want)
+                reducedPerms.push(r.n);
+            const opts = { name: r.n, color: r.c || 0, hoist: !!r.h, mentionable: !!r.m, permissions: new PermissionsBitField(grant), reason };
             if (r.ue && (guild.premiumTier || 0) >= 2)
                 opts.unicodeEmoji = r.ue;
             const role = await guild.roles.create(opts).catch(async (e) => { if (opts.unicodeEmoji) {
@@ -12193,6 +12500,7 @@ async function loadSnapshot(guild, snapshot, user, onReady) {
                 return guild.roles.create(opts);
             } throw e; });
             roleIds[i] = role.id;
+            roleById.set(r.id, role.id);
             prog.c.roles.done++;
         }
         catch (e) {
@@ -12201,35 +12509,43 @@ async function loadSnapshot(guild, snapshot, user, onReady) {
         await flush();
         await wait(200);
     }
+    if (reducedPerms.length)
+        notes.push(`${reducedPerms.length} role(s) got fewer permissions than saved because I do not hold them myself (${reducedPerms.slice(0, 3).join(', ')}${reducedPerms.length > 3 ? '…' : ''})`);
+    if (snapshot.skipped?.managedRoles)
+        notes.push(`${snapshot.skipped.managedRoles} bot/integration role(s) were not part of the template`);
+    await stage('Arranging roles…');
     try {
-        await stage('Arranging roles…');
-        await guild.roles.fetch();
-        const made = roleIds.map((id, i) => ({ id, i })).filter(x => x.id && guild.roles.cache.has(x.id));
-        const slots = made.map(x => guild.roles.cache.get(x.id).position).sort((a, b) => a - b);
-        const ordered = [...made].sort((a, b) => a.i - b.i);
-        const updates = ordered.map((x, k) => ({ role: x.id, position: slots[slots.length - 1 - k] }));
-        if (updates.length)
-            await guild.roles.setPositions(updates);
+        orderReport.roles = await arrangeRoles(guild, me, snapshot.roleOrder.map(i => ({ id: roleIds[i], name: snapshot.roles[i].n })).filter(x => x.id), reason);
     }
     catch (e) {
+        orderReport.roles = { verified: false, total: 0, misplaced: [], error: short(e) };
         failed.push(`role order: ${short(e)}`);
     }
+    if (orderReport.roles && !orderReport.roles.verified && orderReport.roles.misplaced?.length)
+        failed.push(`role order: ${orderReport.roles.misplaced.length} role(s) could not be placed exactly (${orderReport.roles.misplaced.slice(0, 4).join(', ')}${orderReport.roles.misplaced.length > 4 ? '…' : ''})`);
+
     await stage('Creating channels…');
-    const chIds = new Array(snapshot.channels.length).fill(null);
+    const chIds = new Array(snapshot.channels.length).fill(null);   // template index -> restored channel id
+    const chById = new Map();                                       // template-local id -> restored channel id
+    const roleRef = key => (key === 'e' ? guild.id : typeof key === 'number' ? roleIds[key] : roleById.get(key));
     const overwrites = list => (list || []).map(([key, allow, deny]) => {
-        const id = key === 'e' ? guild.id : roleIds[key];
+        const id = roleRef(key);
         if (!id)
             return null;
-        const a = isAdmin ? BigInt(allow) : (BigInt(allow) & meBits);
-        return { id, type: 0, allow: a, deny: BigInt(deny) };
+        const a = isAdmin ? big(allow) : (big(allow) & meBits);
+        return { id, type: 0, allow: a, deny: big(deny) };
     }).filter(Boolean);
+    // categories first (so children can be created under them), each group in its saved order
     const order = [
-        ...snapshot.channels.map((c, i) => [c, i]).filter(([c]) => c.t === ChannelType.GuildCategory),
-        ...snapshot.channels.map((c, i) => [c, i]).filter(([c]) => c.t !== ChannelType.GuildCategory)
+        ...snapshot.channelOrder.filter(i => snapshot.channels[i].t === ChannelType.GuildCategory),
+        ...snapshot.channelOrder.filter(i => snapshot.channels[i].t !== ChannelType.GuildCategory)
     ];
-    for (const [c, i] of order) {
+    for (const i of order) {
+        const c = snapshot.channels[i];
+        const expected = overwrites(c.o);
         const build = type => {
-            const opts = { name: c.n, type, permissionOverwrites: overwrites(c.o), reason };
+            // Overwrites are always sent explicitly (even when empty) so a channel never silently inherits its category's.
+            const opts = { name: c.n, type, permissionOverwrites: expected, reason };
             if (c.p >= 0 && chIds[c.p])
                 opts.parent = chIds[c.p];
             if (TEXTY.has(type) || type === ChannelType.GuildForum) {
@@ -12279,7 +12595,17 @@ async function loadSnapshot(guild, snapshot, user, onReady) {
                 failed.push(`#${c.n}: created as ${ChannelType[fb] ?? fb} (original type needs Community)`);
             }
             chIds[i] = ch.id;
+            chById.set(c.id, ch.id);
             prog.c.channels.done++;
+            // Make sure the channel kept ITS OWN overwrites and did not inherit the category's.
+            try {
+                const mismatch = await syncOverwrites(ch, expected, reason);
+                if (mismatch)
+                    notes.push(`#${c.n}: permission overwrites were re-applied after creation`);
+            }
+            catch (e) {
+                failed.push(`#${c.n} permissions: ${short(e)}`);
+            }
         }
         catch (e) {
             failed.push(`channel ${c.n}: ${short(e)}`);
@@ -12287,26 +12613,16 @@ async function loadSnapshot(guild, snapshot, user, onReady) {
         await flush();
         await wait(200);
     }
+    await stage('Arranging channels…');
     try {
-        await stage('Arranging channels…');
-        const groups = new Map();
-        snapshot.channels.forEach((c, i) => {
-            if (!chIds[i])
-                return;
-            const key = c.t === ChannelType.GuildCategory ? 'top' : (c.p >= 0 && chIds[c.p] ? `p${c.p}` : 'top');
-            if (!groups.has(key))
-                groups.set(key, []);
-            groups.get(key).push(chIds[i]);
-        });
-        const updates = [];
-        for (const ids of groups.values())
-            ids.forEach((id, k) => updates.push({ channel: id, position: k }));
-        if (updates.length)
-            await guild.channels.setPositions(updates);
+        orderReport.channels = await arrangeChannels(guild, snapshot, chIds, reason);
     }
     catch (e) {
+        orderReport.channels = { verified: false, total: 0, misplaced: [], error: short(e) };
         failed.push(`channel order: ${short(e)}`);
     }
+    if (orderReport.channels && !orderReport.channels.verified && orderReport.channels.misplaced?.length)
+        failed.push(`channel order: ${orderReport.channels.misplaced.length} channel(s) are not in their saved position (${orderReport.channels.misplaced.slice(0, 4).join(', ')}${orderReport.channels.misplaced.length > 4 ? '…' : ''})`);
     const steps = [];
     if (g) {
         const edit = (label, patch, skip = false) => steps.push({ label, skip, run: () => guild.edit({ ...patch, reason }) });
@@ -12408,6 +12724,7 @@ async function loadSnapshot(guild, snapshot, user, onReady) {
             await wait(500);
         }
     }
+    let embedIdMap = new Map();
     if (prog.c.bot.total) {
         await stage('Loading bot settings…');
         const decoded = snapshot.config ? decodeIds(snapshot.config, chIds, roleIds) : {};
@@ -12447,8 +12764,9 @@ async function loadSnapshot(guild, snapshot, user, onReady) {
             try {
                 for (const e of db.listEmbeds(guild.id))
                     db.deleteEmbed(guild.id, e.name);
-                for (const e of snapshot.embeds)
-                    db.saveEmbed(guild.id, e.name, decodeIds(e.data, chIds, roleIds));
+                db.deleteEmbedPostsForGuild(guild.id);
+                embedIdMap = restoreSavedEmbeds(guild.id, snapshot, chIds, roleIds, failed);
+                embedReport.stored = embedIdMap.size;
                 prog.c.bot.done++;
             }
             catch (e) {
@@ -12467,6 +12785,19 @@ async function loadSnapshot(guild, snapshot, user, onReady) {
             }
             await flush();
         }
+    }
+    if (snapshot.posts.length && embedIdMap.size) {
+        await stage('Posting embeds…');
+        try {
+            const runKey = hashKey(`${snapshot.id}|${snapshot.at}|${guild.id}`);
+            await postSavedEmbeds(guild, me, snapshot, chIds, embedIdMap, runKey, embedReport, prog, failed, flush);
+        }
+        catch (e) {
+            failed.push(`embeds: ${short(e)}`);
+        }
+    }
+    else if (embedReport.stored) {
+        notes.push(`${embedReport.stored} saved embed(s) were restored, but this template has no recorded channel for them, so none were posted (use /embed send)`);
     }
     const cfgNow = db.getConfig(guild.id);
     const jobs = [];
@@ -12494,36 +12825,50 @@ async function loadSnapshot(guild, snapshot, user, onReady) {
             await wait(400);
         }
     }
-    await stage('Finished ✅');
+    await stage('Finished');
     await flush(true);
     const result = {
         channelsCreated: prog.c.channels.done, rolesCreated: prog.c.roles.done, serverSettings: prog.c.server.done,
         botSettings: prog.c.bot.done, emojis: prog.c.emojis.done, stickers: prog.c.stickers.done, panels: prog.c.panels.done,
+        embedsPosted: embedReport.posted, embedsFailed: embedReport.failed, embedsSkipped: embedReport.skipped, embedsRestored: embedReport.stored,
+        roleOrder: orderReport.roles, channelOrder: orderReport.channels, notes,
         failed, progressChannel: pch, totals: Object.fromEntries(Object.entries(prog.c).map(([k, v]) => [k, v.total]))
     };
     if (pch) {
         try {
-            const t = result.totals;
-            const summary = [
-                `📁 **${result.channelsCreated}/${t.channels}** channels created`,
-                `🏷️ **${result.rolesCreated}/${t.roles}** roles created`,
-                t.server ? `⚙️ **${result.serverSettings}/${t.server}** server settings loaded` : null,
-                t.bot ? `🤖 **${result.botSettings}/${t.bot}** bot settings loaded` : null,
-                t.emojis ? `😀 **${result.emojis}/${t.emojis}** emojis created` : null,
-                t.stickers ? `🏷️ **${result.stickers}/${t.stickers}** stickers created` : null,
-                t.panels ? `🎟️ **${result.panels}/${t.panels}** panels posted` : null
-            ].filter(Boolean).join('\n');
-            const problems = failed.length ? `\n\n**${failed.length} item(s) had problems:**\n${failed.slice(0, 12).map(x => '• ' + x).join('\n')}${failed.length > 12 ? `\n• …and ${failed.length - 12} more` : ''}` : '';
-            const note = '\n\n-# Members\' role assignments are not part of a template — give your roles back to members as needed.';
-            const embed = (failed.length ? ui.warnEmbed : ui.okEmbed)('✅ Template Loaded', `The server was rebuilt from **${snapshot.name || 'the template'}**.\n\n${summary}${problems}${note}`);
-            const row = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`${DELETE_ID}:${user.id}`).setLabel('Delete Progress Channel').setStyle(ButtonStyle.Danger));
-            await pch.send({ embeds: [embed], components: [row] });
+            await pch.send({ embeds: [completionEmbed(snapshot, result)], components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`${DELETE_ID}:${user.id}`).setLabel('Delete this channel').setStyle(ButtonStyle.Danger))] });
         }
         catch (e) {
             console.error('[Template] completion message failed:', e);
         }
     }
     return result;
+}
+function orderLine(label, rep, done, total) {
+    if (!total)
+        return null;
+    if (!rep)
+        return `${label} **${done}/${total}** · order not checked`;
+    const mark = rep.verified ? 'order verified' : `order **not exact** (${rep.misplaced?.length || '?'} off)`;
+    return `${label} **${done}/${total}** · ${mark}`;
+}
+// Compact summary: only what happened, nothing decorative.
+function completionEmbed(snapshot, result) {
+    const t = result.totals;
+    const lines = [
+        orderLine('Roles', result.roleOrder, result.rolesCreated, t.roles),
+        orderLine('Channels', result.channelOrder, result.channelsCreated, t.channels),
+        t.embeds || result.embedsRestored ? `Embeds **${result.embedsPosted}/${t.embeds}** posted${result.embedsFailed || result.embedsSkipped ? ` · ${result.embedsFailed} failed · ${result.embedsSkipped} skipped` : ''}` : null,
+        t.server ? `Server settings **${result.serverSettings}/${t.server}**` : null,
+        t.bot ? `Bot settings **${result.botSettings}/${t.bot}**` : null,
+        t.emojis ? `Emojis **${result.emojis}/${t.emojis}**` : null,
+        t.stickers ? `Stickers **${result.stickers}/${t.stickers}**` : null,
+        t.panels ? `Panels **${result.panels}/${t.panels}**` : null
+    ].filter(Boolean);
+    const issues = result.failed.length ? `\n\n**Issues (${result.failed.length})**\n${result.failed.slice(0, 8).map(x => '• ' + x).join('\n')}${result.failed.length > 8 ? `\n• +${result.failed.length - 8} more` : ''}` : '';
+    const notes = result.notes?.length ? `\n\n${result.notes.slice(0, 4).map(x => `-# ${x}`).join('\n')}` : '';
+    const exact = result.roleOrder?.verified !== false && result.channelOrder?.verified !== false;
+    return (result.failed.length || !exact ? ui.slimWarn : ui.slimOk)(result.failed.length || !exact ? 'Template loaded with issues' : 'Template loaded', `**${String(snapshot.name || 'Template').slice(0, 80)}**\n${lines.join('\n')}${issues}${notes}\n\n-# Member role assignments are not part of a template.`);
 }
 async function postPanel(guild, job) {
     const channel = guild.channels.cache.get(job.channelId) || await guild.channels.fetch(job.channelId).catch(() => null);
@@ -12596,7 +12941,7 @@ async function handleInteraction(i) {
     const uid = id.split(':')[2];
     const allowed = i.user.id === uid || i.memberPermissions?.has(PermissionFlagsBits.Administrator);
     if (!allowed) {
-        await i.reply({ embeds: [ui.errorEmbed('Not Allowed', 'Only the person who loaded the template or an Administrator can delete this channel.')], ephemeral: true }).catch(() => { });
+        await i.reply({ embeds: [ui.slimError('Not allowed', 'Only the person who loaded the template or an Administrator can delete this channel.')], ephemeral: true }).catch(() => { });
         return true;
     }
     await i.deferUpdate().catch(() => { });
@@ -12604,13 +12949,13 @@ async function handleInteraction(i) {
         await i.channel.delete('AunXz /template load finished — progress channel removed');
     }
     catch (e) {
-        await i.followUp({ embeds: [ui.errorEmbed('Could Not Delete', short(e))], ephemeral: true }).catch(() => { });
+        await i.followUp({ embeds: [ui.slimError('Could not delete', short(e))], ephemeral: true }).catch(() => { });
     }
     return true;
 }
 module.exports = {
-    MAX_CODE_LENGTH, createSnapshot, encodeSnapshot, decodeSnapshot, resolveSnapshot, runLoad, handleInteraction,
-    _internal: { encodeIds, decodeIds, collectCustomIds }
+    MAX_CODE_LENGTH, createSnapshot, encodeSnapshot, decodeSnapshot, resolveSnapshot, runLoad, handleInteraction, normalizeSnapshot, completionEmbed,
+    _internal: { encodeIds, decodeIds, collectCustomIds, arrangeRoles, arrangeChannels, syncOverwrites, restoreSavedEmbeds, postSavedEmbeds, completionEmbed }
 };
 
 };
@@ -12694,14 +13039,37 @@ function dynamicEmojiEntries() {
         };
     });
 }
+let _emojiRegistry = null;
+function attachEmojiRegistry(registry) {
+    _emojiRegistry = registry || null;
+}
 function emoji(name) {
+    if (_emojiRegistry)
+        return _emojiRegistry.emoji(name);
     const key = resolveEmojiKey(name);
     return db.getEmojiOverride(key) || DEFAULT_EMOJIS[key] || DEFAULT_EMOJIS.unknown;
+}
+function componentEmoji(name, client = null) {
+    if (_emojiRegistry)
+        return _emojiRegistry.componentEmoji(name, client);
+    const val = emoji(name);
+    const m = String(val || '').trim().match(/^<(a?):([A-Za-z0-9_]+):(\d{17,20})>$/);
+    if (m)
+        return { id: m[3], name: m[2], animated: m[1] === 'a' };
+    return val || undefined;
 }
 function emojify(value) {
     if (typeof value !== 'string' || !value)
         return value;
     let out = value;
+    if (_emojiRegistry?.cache) {
+        const entries = [..._emojiRegistry.cache.values()]
+            .filter(r => r.defaultValue && r.currentValue && r.currentValue !== r.defaultValue)
+            .sort((a, b) => b.defaultValue.length - a.defaultValue.length);
+        for (const r of entries)
+            out = out.split(r.defaultValue).join(r.currentValue);
+        return out;
+    }
     const defaults = Object.entries(DEFAULT_EMOJIS).sort((a, b) => b[1].length - a[1].length);
     for (const [key, def] of defaults) {
         const replacement = db.getEmojiOverride(key) || def;
@@ -12838,8 +13206,11 @@ const HELP_CATEGORIES = {
     },
     owner: {
         name: 'Owner-only', emojiKey: 'owner',
-        desc: '**/maintenance** — toggle maintenance mode\n' +
-            '**/blacklist add|remove** — block a user from all commands\n' +
+        desc: '**/membership add|remove|extend|list|info** — manage server memberships\n' +
+            '**/blacklist add|remove|list** — manage global server-owner blacklist\n' +
+            '**/servers** — interactive server management dashboard\n' +
+            '**/emoji list|set|save|load** — inspect, customize & backup all bot emojis\n' +
+            '**/maintenance** — toggle maintenance mode\n' +
             '**/broadcast** — DM every server owner'
     }
 };
@@ -13034,41 +13405,20 @@ function formatEmojiSnapshot(values = {}) {
         return `${key}: ${custom ? `${custom[1]}/${custom[2]} ${value}` : value}`;
     }).join('\n');
 }
-function emojisListEmbed(overrides = {}, page = 1, pageSize = 8) {
-    const all = emojiRegistryEntries();
-    const totalPages = Math.max(1, Math.ceil(all.length / pageSize));
-    const safePage = Math.min(totalPages, Math.max(1, Number(page) || 1));
-    const slice = all.slice((safePage - 1) * pageSize, safePage * pageSize);
-    const lines = slice.map((entry, i) => {
-        const mark = entry.custom ? ' *(custom)*' : '';
-        const used = entry.usedIn?.length ? `\n   Used in: ${entry.usedIn.map(x => `\`${x}\``).join(', ')}` : '';
-        const custom = String(entry.value).match(/^<a?:([^:>]+):(\d+)>$/);
-        const copy = custom ? `\`${custom[1]}/${custom[2]}\` • ${entry.value}` : entry.value;
-        return `**${(safePage - 1) * pageSize + i + 1}. ${entry.key}:** ${copy}${mark}${used}`;
-    });
-    return base(`${emoji('emoji')} AunXz Emojis`)
-        .setDescription(`**STATUS**\n${emoji('enabled')} **Registry:** \`${all.length} entries\`\n\n${lines.join('\n\n') || 'No emojis registered yet.'}\n\nUse **/emoji set** for named defaults. Use **/em add** for a custom emoji. Use **/em edit** to edit embed text. Emojis used in registered embeds appear here automatically and disappear when no longer used.\n\n**Page ${safePage}/${totalPages}**`);
-}
-function emojisListRows(page = 1, pageSize = 8) {
-    const total = emojiRegistryEntries().length;
-    const totalPages = Math.max(1, Math.ceil(total / pageSize));
-    const safe = Math.min(totalPages, Math.max(1, Number(page) || 1));
-    return [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`emoji:list:prev:${Math.max(1, safe - 1)}`).setLabel('Prev').setStyle(ButtonStyle.Secondary).setDisabled(safe <= 1).setEmoji('◀️'), new ButtonBuilder().setCustomId(`emoji:page:${safe}`).setLabel(`${safe}/${totalPages}`).setStyle(ButtonStyle.Secondary).setDisabled(true), new ButtonBuilder().setCustomId(`emoji:list:next:${Math.min(totalPages, safe + 1)}`).setLabel('Next').setStyle(ButtonStyle.Secondary).setDisabled(safe >= totalPages).setEmoji('▶️'))];
-}
 function embedTextsListEmbed(page = 1, pageSize = 6) {
     const rows = db.listEmbedTexts(500);
     const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
     const safePage = Math.min(totalPages, Math.max(1, Number(page) || 1));
     const slice = rows.slice((safePage - 1) * pageSize, safePage * pageSize);
     const lines = slice.map((r, i) => `**${(safePage - 1) * pageSize + i + 1}. \`${r.name}\`**\n**Title:** ${r.title || r.sourceTitle}\n**Description:** ${(r.description || '*none*').slice(0, 650)}`);
-    return base(`${emoji('emoji')} Embed Text Registry`)
+    return base(`${emoji('AUNXZ_EMOJI')} Embed Text Registry`)
         .setDescription(`${lines.join('\n\n') || 'No embed texts have been registered yet. Use the bot normally, then run this again.'}\n\n**Page ${safePage}/${totalPages} • ${rows.length} registered embeds**`);
 }
 function embedTextsListRows(page = 1, pageSize = 6) {
     const rows = db.listEmbedTexts(500);
     const total = Math.max(1, Math.ceil(rows.length / pageSize));
     const safe = Math.min(total, Math.max(1, Number(page) || 1));
-    return [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`em:list:prev:${Math.max(1, safe - 1)}`).setLabel('Prev').setStyle(ButtonStyle.Secondary).setDisabled(safe <= 1).setEmoji('◀️'), new ButtonBuilder().setCustomId(`em:page:${safe}`).setLabel(`${safe}/${total}`).setStyle(ButtonStyle.Secondary).setDisabled(true), new ButtonBuilder().setCustomId(`em:list:next:${Math.min(total, safe + 1)}`).setLabel('Next').setStyle(ButtonStyle.Secondary).setDisabled(safe >= total).setEmoji('▶️'))];
+    return [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`em:list:prev:${Math.max(1, safe - 1)}`).setLabel('Prev').setStyle(ButtonStyle.Secondary).setDisabled(safe <= 1).setEmoji(componentEmoji('AUNXZ_PREV')), new ButtonBuilder().setCustomId(`em:page:${safe}`).setLabel(`${safe}/${total}`).setStyle(ButtonStyle.Secondary).setDisabled(true), new ButtonBuilder().setCustomId(`em:list:next:${Math.min(total, safe + 1)}`).setLabel('Next').setStyle(ButtonStyle.Secondary).setDisabled(safe >= total).setEmoji(componentEmoji('AUNXZ_NEXT')))];
 }
 function levelUpEmbed(text) {
     return base(`${emoji('level')} Level Up!`).setColor(OK).setDescription(text);
@@ -13489,50 +13839,16 @@ function ownerLogSetupRows(cfg = {}) {
     ];
 }
 function ownerJoinLogEmbed(guild) {
-    return base(`${emoji('owner')} AunXz Joined a Server`)
+    return base(`${emoji('AUNXZ_OWNER')} AunXz Joined a Server`)
         .setDescription(`**Server:** ${guild.name}\n` +
         `**ID:** \`${guild.id}\`\n` +
         `**Owner:** <@${guild.ownerId}>\n` +
         `**Members:** ${guild.memberCount || 0}\n` +
         `**Created:** <t:${Math.floor(guild.createdTimestamp / 1000)}:F>\n\n` +
-        `Use **AunXz** for owner-only controls.`);
+        `Click **Manage Server** below to open the AunXz \`/servers\` dashboard.`);
 }
 function ownerJoinLogRows(guildId) {
-    return [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`owner:guild:${guildId}`).setLabel('AunXz').setStyle(ButtonStyle.Primary).setEmoji(emoji('owner')))];
-}
-function ownerGuildControlEmbed(guild) {
-    return base(`${emoji('owner')} Server Controls`)
-        .setDescription(`**${guild.name}**\n\`${guild.id}\`\n\nChoose an owner action below.`);
-}
-function ownerGuildControlRows(guildId) {
-    return [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`owner:infoask:${guildId}`).setLabel('Server Info').setStyle(ButtonStyle.Primary).setEmoji(emoji('info') || 'ℹ️'), new ButtonBuilder().setCustomId(`owner:leave:${guildId}`).setLabel('Leave').setStyle(ButtonStyle.Danger).setEmoji(emoji('delete')), new ButtonBuilder().setCustomId(`owner:invite:${guildId}`).setLabel('Generate Invite').setStyle(ButtonStyle.Success).setEmoji(emoji('add')))];
-}
-function ownerInfoChoiceEmbed(guild) {
-    return base(`${emoji('owner')} Server Info Access`)
-        .setDescription(`Choose which member group should be included with the server report for **${guild.name}**.`);
-}
-function ownerInfoChoiceRows(guildId) {
-    return [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`owner:info:admins:${guildId}`).setLabel('Admins').setStyle(ButtonStyle.Primary), new ButtonBuilder().setCustomId(`owner:info:higher:${guildId}`).setLabel('Higher Roles').setStyle(ButtonStyle.Secondary), new ButtonBuilder().setCustomId(`owner:info:none:${guildId}`).setLabel('Server Only').setStyle(ButtonStyle.Secondary))];
-}
-function membershipListEmbed(rows, page = 1, pageSize = 5) {
-    const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
-    const safe = Math.min(totalPages, Math.max(1, Number(page) || 1));
-    const slice = rows.slice((safe - 1) * pageSize, safe * pageSize);
-    const now = Date.now();
-    const lines = slice.map((r, i) => {
-        const active = now < r.expiresAt;
-        return `${(safe - 1) * pageSize + i + 1}. **${r.plan || 'Membership'}**\n` +
-            `\`${r.guildId}\`\n` +
-            `• Plan: **${r.plan}** | Status: ${active ? `${emoji('enabled')} Active` : `${emoji('disabled')} Expired`}\n` +
-            `• Expires: <t:${Math.floor(r.expiresAt / 1000)}:F> (<t:${Math.floor(r.expiresAt / 1000)}:R>)`;
-    });
-    return base(`${emoji('owner')} AunXz Memberships`)
-        .setDescription(`${lines.join('\n\n') || 'No memberships configured yet.'}\n\n**Page ${safe} of ${totalPages} • Total Subscriptions: ${rows.length}**`);
-}
-function membershipListRows(rows, page = 1, pageSize = 5) {
-    const total = Math.max(1, Math.ceil(rows.length / pageSize));
-    const safe = Math.min(total, Math.max(1, Number(page) || 1));
-    return [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`ms:list:prev:${Math.max(1, safe - 1)}`).setLabel('Prev').setStyle(ButtonStyle.Secondary).setDisabled(safe <= 1).setEmoji('◀️'), new ButtonBuilder().setCustomId(`ms:page:${safe}`).setLabel(`${safe}/${total}`).setStyle(ButtonStyle.Secondary).setDisabled(true), new ButtonBuilder().setCustomId(`ms:list:next:${Math.min(total, safe + 1)}`).setLabel('Next').setStyle(ButtonStyle.Secondary).setDisabled(safe >= total).setEmoji('▶️'))];
+    return [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`axsrv:joinguild:${guildId}`).setLabel('Manage Server').setStyle(ButtonStyle.Primary).setEmoji(componentEmoji('AUNXZ_OWNER')))];
 }
 function flattenComponentRows(value, out = []) {
     if (!value)
@@ -13636,7 +13952,7 @@ module.exports.staffApplicationEmbed = staffApplicationEmbed;
 module.exports.birthdaySetupEmbed = birthdaySetupEmbed;
 module.exports.honeypotSetupEmbed = honeypotSetupEmbed;
 module.exports = {
-    THEME, OK, WARN, DANGER, emoji, emojify, EMOJI_KEYS, DEFAULT_EMOJIS, emojiRegistryEntries, emojiSnapshotObject, formatEmojiSnapshot,
+    THEME, OK, WARN, DANGER, emoji, componentEmoji, emojify, attachEmojiRegistry, EMOJI_KEYS, DEFAULT_EMOJIS, emojiRegistryEntries, emojiSnapshotObject, formatEmojiSnapshot,
     base, okEmbed, warnEmbed, errorEmbed, infoEmbed, automodSetupEmbed, automodSetupRows,
     HELP_CATEGORIES, helpHomeEmbed, helpCategoryEmbed, helpSelectRow,
     confirmRow,
@@ -13647,10 +13963,10 @@ module.exports = {
     vmSetupEmbed, vmSetupRow, vmCategoryPromptEmbed, vmCategorySelectRow, vmChannelPromptEmbed, vmChannelSelectRow,
     vmKickPromptEmbed, vmKickSelectRow, vmKickNobodyEmbed, vmKickGoneEmbed, vmKickedEmbed,
     levelUpEmbed, leaderboardEmbed,
-    configSummaryEmbed, moduleListEmbed, emojisListEmbed, emojisListRows, embedTextsListEmbed, embedTextsListRows,
+    configSummaryEmbed, moduleListEmbed, embedTextsListEmbed, embedTextsListRows,
     featureSetupEmbed, featureSetupRow, buttonRoleEmbed, buttonRoleSetupRows, reactionRoleSetupEmbed, reactionRoleSetupRows, staffApplicationEmbed, birthdaySetupEmbed, honeypotSetupEmbed, birthdaySetupRow, antiBadwordSetupEmbed, antiBadwordSetupRow, honeypotSetupRow, greetVoiceSetupEmbed, greetVoiceSetupRow, greetMessageSetupEmbed, greetMessageSetupRow,
     autoresponderSetupEmbed, autoresponderSetupRow, autoreactorSetupEmbed, autoreactorSetupRow,
-    logSetupEmbed, logSetupRows, ownerLogSetupEmbed, ownerLogSetupRows, ownerJoinLogEmbed, ownerJoinLogRows, ownerGuildControlEmbed, ownerGuildControlRows, ownerInfoChoiceEmbed, ownerInfoChoiceRows, membershipListEmbed, membershipListRows,
+    logSetupEmbed, logSetupRows, ownerLogSetupEmbed, ownerLogSetupRows, ownerJoinLogEmbed, ownerJoinLogRows,
     toComponentsV2, embedToContainer,
     SETUP_MODULE_META, setupPanelEmbed, setupPanelRow
 };
@@ -13913,7 +14229,13 @@ function __resolveModule(from, request) {
   for (const candidate of candidates) {
     if (Object.prototype.hasOwnProperty.call(__modules, candidate)) return candidate;
   }
-  throw new Error(`Bundled module not found: ${request} from ${from}`);
+  const diskPath = __path.resolve(__baseDir, resolved);
+  try {
+    return { __disk: __nativeRequire.resolve(diskPath) };
+  }
+  catch {
+    throw new Error(`Bundled module not found: ${request} from ${from}`);
+  }
 }
 function __loadModule(id) {
   if (__cache[id]) return __cache[id].exports;
@@ -13921,7 +14243,9 @@ function __loadModule(id) {
   __cache[id] = module;
   const localRequire = (request) => {
     if (typeof request === 'string' && (request.startsWith('./') || request.startsWith('../'))) {
-      return __loadModule(__resolveModule(id, request));
+      const target = __resolveModule(id, request);
+      if (target && typeof target === 'object' && target.__disk) return __nativeRequire(target.__disk);
+      return __loadModule(target);
     }
     return __nativeRequire(request);
   };

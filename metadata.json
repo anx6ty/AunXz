@@ -1,0 +1,6 @@
+{
+  "name": "AunXz Discord Bot",
+  "description": "All-in-one AunXz Discord bot with Membership, Global Blacklist, /servers Owner Dashboard, and Project-wide Emoji Registry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,6 @@
+{
+  "summary":  "Comprehensive implementation plan for upgrading the AunXz Discord.js bot with the new Membership, Global Blacklist, /servers Owner Dashboard, and Project-wide Emoji Registry systems using Discord Components V2 and idempotent SQLite migrations.",
+  "updatedAt":  "2026-11-28T10:15:35.865749759Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

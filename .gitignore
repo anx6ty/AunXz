@@ -5,3 +5,7 @@ node_modules/
 *.sqlite-shm
 /bot.sqlite
 /aunxz.sqlite
+
+data/*.sqlite
+data/*.sqlite-*
+data/*.bak
