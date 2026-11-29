@@ -129,3 +129,22 @@ test('legacy server memberships migrate to the server owner once and preserve so
     db.close();
   }
 });
+
+test('membership lists support system-specific sorts and persistent custom ordering', () => {
+  const db = createDb();
+  try {
+    const service = new MembershipService(db);
+    service.addMembership({ userId: '123456789012345678', username: 'Alpha', plan: 'Premium', duration: '30d', actorId: OWNER_ID });
+    service.addMembership({ userId: '223456789012345679', username: 'Bravo', plan: 'Supporter', duration: '7d', actorId: OWNER_ID });
+    service.addMembership({ userId: '323456789012345670', username: 'Charlie', plan: 'Partner', duration: '1y', actorId: OWNER_ID });
+
+    assert.deepEqual(service.listMemberships({ sort: 'az' }).items.map(row => row.username), ['Alpha', 'Bravo', 'Charlie']);
+    assert.deepEqual(service.listMemberships({ sort: 'za' }).items.map(row => row.username), ['Charlie', 'Bravo', 'Alpha']);
+    assert.deepEqual(service.listMemberships({ sort: 'premium_first' }).items.map(row => row.plan), ['Premium', 'Supporter', 'Partner']);
+
+    service.moveMembershipCustomOrder('123456789012345678', 'down');
+    assert.deepEqual(service.listMemberships({ sort: 'custom' }).items.map(row => row.username), ['Bravo', 'Alpha', 'Charlie']);
+  } finally {
+    db.close();
+  }
+});
