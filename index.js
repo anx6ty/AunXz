@@ -3319,12 +3319,10 @@ function ensureParent(filePath) {
         fs.mkdirSync(parent, { recursive: true });
 }
 function resolveDatabasePath() {
-    if (process.env.DATABASE_PATH)
-        return path.resolve(process.env.DATABASE_PATH);
-    const volume = process.env.RAILWAY_VOLUME_MOUNT_PATH;
-    if (volume)
-        return path.join(path.resolve(volume), 'aunxz.sqlite');
-    return path.join(__dirname, 'data', 'aunxz.sqlite');
+    // Default to the repository-local database. An explicit DATABASE_PATH remains
+    // available for isolated tests or deployments that deliberately configure one.
+    const configured = String(process.env.DATABASE_PATH || '').trim();
+    return configured ? path.resolve(configured) : path.join(__dirname, 'data', 'aunxz.sqlite');
 }
 const DB_PATH = resolveDatabasePath();
 const DATA_DIR = path.dirname(DB_PATH);
@@ -6810,7 +6808,7 @@ async function publishOwnerDashboard() {
         return;
     const ownerCommands = commands.filter(c => c.ownerOnly).map(c => `• **/${c.data.name}**`).join('\n') || 'No owner commands registered.';
     const embed = ui.base(`${ui.emoji('AUNXZ_OWNER')} AunXz Owner Control Center`)
-        .setDescription(`**Owner-only commands**\n${ownerCommands}\n\n**Global controls**\n• Configure logs with **/ownerlogsetup**\n• Manage server memberships with **/membership**\n• Manage global blacklist with **/blacklist**\n• Manage servers with **/servers**\n• Manage emojis & embed text with **/emoji** and **/em**\n\nThis channel is controlled by your environment configuration.`);
+        .setDescription(`**Owner-only commands**\n${ownerCommands}\n\n**Global controls**\n• Configure logs with **/ownerlogsetup**\n• Manage user memberships with **/membership**\n• Manage global blacklist with **/blacklist**\n• Manage servers with **/servers**\n• Manage emojis & embed text with **/emoji** and **/em**\n\nThis channel is controlled by your environment configuration.`);
     const existingId = db.getOwnerConfig().dashboardMessageId;
     if (existingId) {
         const old = await channel.messages.fetch(existingId).catch(() => null);
@@ -6896,6 +6894,14 @@ client.once('ready', async () => {
     }
     catch (e) {
         await logOwnerError(e, 'Slash command registration');
+    }
+    membershipService.setClient(client);
+    const membershipMigration = await membershipService.migrateLegacyGuildMemberships(client).catch(e => {
+        console.warn('[Membership] Legacy migration failed:', e?.message || e);
+        return { migrated: 0, unmapped: 0 };
+    });
+    if (membershipMigration.migrated || membershipMigration.unmapped) {
+        console.log(`[Membership] Migrated ${membershipMigration.migrated} legacy record(s); ${membershipMigration.unmapped} could not be mapped and were preserved in the legacy table.`);
     }
     membershipService.runExpiryTick({ client }).catch(e => console.warn('[Membership] Initial expiry tick failed:', e?.message || e));
     setInterval(() => membershipService.runExpiryTick({ client }).catch(e => console.warn('[Membership] Expiry tick failed:', e?.message || e)), 60_000).unref();
@@ -7110,7 +7116,7 @@ async function executeCommand(cmd, interaction) {
     const remaining = consumeCommandCooldown(interaction);
     if (remaining > 0) {
         const waitSeconds = (remaining / 1000).toFixed(1).replace(/\.0$/, '');
-        const payload = { embeds: [ui.warnEmbed('⏳ Command Cooldown', `Please wait **${waitSeconds}s** before using another command. Active server memberships skip this cooldown.`)], ephemeral: true };
+        const payload = { embeds: [ui.warnEmbed('⏳ Command Cooldown', `Please wait **${waitSeconds}s** before using another command. Active user memberships skip this cooldown.`)], ephemeral: true };
         if (interaction.deferred || interaction.replied)
             await interaction.followUp(payload).catch(() => { });
         else
@@ -9023,7 +9029,7 @@ async function handleConfirm(i) {
 }
 const userTables = () => raw.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(r => r.name);
 const hasGuildCol = t => raw.prepare(`PRAGMA table_info(${q(t)})`).all().some(c => c.name === 'guildId');
-const KEEP_ON_RESET = new Set(['memberships', 'membership_history', 'global_blacklist', 'global_blacklist_history', 'emoji_registry', 'emoji_locations', 'emoji_history', 'owner_audit', 'error_log']);
+const KEEP_ON_RESET = new Set(['memberships', 'membership_history', 'legacy_membership_migrations', 'global_blacklist', 'global_blacklist_history', 'emoji_registry', 'emoji_locations', 'emoji_history', 'owner_audit', 'error_log']);
 const guildTables = () => userTables().filter(hasGuildCol);
 const resetTables = () => guildTables().filter(t => !KEEP_ON_RESET.has(t));
 const LABELS = { guild_config: 'Settings', levels: 'Levels', warns: 'Warnings', tickets: 'Tickets', giveaways: 'Giveaways', sticky_messages: 'Sticky messages', voicemaster_channels: 'Voice channels', antinuke_whitelist: 'Antinuke whitelist', action_log: 'Action log', sticky_roles: 'Sticky roles', spam_tracker: 'Spam tracker', join_tracker: 'Join tracker', saved_embeds: 'Saved embeds', staff_applications: 'Staff applications', command_usage: 'Command usage' };
@@ -9702,7 +9708,7 @@ add(S('commandtoggle', 'Globally enable/disable a command.')
     await h.safeReply(i, { embeds: [h.successEmbed('Command updated', await apply())], ephemeral: true });
 });
 const HELP = {
-    access: [`${ui.emoji('AUNXZ_KEY')} Owners & access`, '`/owneradd` `/ownerremove` — manage co-owners (main owner only)\n`/owners` — list owners\n`/membership add|remove|extend|list|info` — server memberships\n`/blacklist add|remove|list` — global server-owner blacklist\n`/servers` — interactive server dashboard'],
+    access: [`${ui.emoji('AUNXZ_KEY')} Owners & access`, '`/owneradd` `/ownerremove` — manage co-owners (main owner only)\n`/owners` — list owners\n`/membership add|remove|list|info` — user memberships (Premium, Supporter, Partner)\n`/blacklist add|remove|list` — global user blacklist\n`/servers` — interactive server dashboard'],
     data: [`${ui.emoji('AUNXZ_DATABASE')} Database`, '`/backup` — DM a full-volume backup + code\n`/restore` — restore with progress (main owner)\n`/resetguild` — wipe a server (main owner)\n`/dbstats` `/cleanup` `/export`'],
     monitor: [`${ui.emoji('AUNXZ_STATS')} Monitoring`, '`/stats` — resources & caches\n`/errors view|clear` — crash log\n`/commandstats` — usage & failure rates'],
     commands: [`${ui.emoji('AUNXZ_TOOLBOX')} Commands`, '`/commandtoggle toggle|list` — globally disable commands\n`/emoji list|set|save|load` — emoji registry & backups\n`/ownerhelp` — this menu']
@@ -13206,8 +13212,8 @@ const HELP_CATEGORIES = {
     },
     owner: {
         name: 'Owner-only', emojiKey: 'owner',
-        desc: '**/membership add|remove|extend|list|info** — manage server memberships\n' +
-            '**/blacklist add|remove|list** — manage global server-owner blacklist\n' +
+        desc: '**/membership add|remove|list|info** — manage user memberships (Premium, Supporter, Partner)\n' +
+            '**/blacklist add|remove|list** — manage global user blacklist and their owned AunXz servers\n' +
             '**/servers** — interactive server management dashboard\n' +
             '**/emoji list|set|save|load** — inspect, customize & backup all bot emojis\n' +
             '**/maintenance** — toggle maintenance mode\n' +
